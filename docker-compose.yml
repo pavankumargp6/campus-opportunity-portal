@@ -1,0 +1,50 @@
+version: "3.8"
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URL=file:./dev.db
+      - JWT_SECRET=${JWT_SECRET:-campus_opportunity_portal_secret_key_2026}
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET:-campus_opportunity_portal_secret_key_2026}
+      - NEXTAUTH_URL=http://localhost:3000
+      - ENABLE_LLM_CLASSIFIER=${ENABLE_LLM_CLASSIFIER:-false}
+      - LLM_API_KEY=${LLM_API_KEY:-}
+      - NODE_ENV=production
+      - CRON_SECRET=${CRON_SECRET:-campus_cron_secret_2026}
+    volumes:
+      - ./data:/app/data
+      - ./prisma:/app/prisma
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/api/auth/me"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Optional: Run ingestion cron as separate service
+  cron:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: >
+      sh -c "
+        while true; do
+          sleep 3600;
+          wget -q -O- --header='Authorization: Bearer ${CRON_SECRET}' http://app:3000/api/cron/ingest;
+          wget -q -O- --header='Authorization: Bearer ${CRON_SECRET}' http://app:3000/api/cron/reminders;
+        done
+      "
+    environment:
+      - CRON_SECRET=${CRON_SECRET:-campus_cron_secret_2026}
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  data:

@@ -1,0 +1,115 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-1.1.x", "debian-openssl-3.0.x"]
+}
+
+model User {
+  id                 String             @id @default(uuid())
+  name               String
+  email              String             @unique
+  passwordHash       String
+  role               String             @default("STUDENT") // STUDENT | ADMIN
+  year               String?            // "1st Year", "2nd Year", "3rd Year", "4th Year", "Graduate"
+  branch             String?            // "Computer Science", "Data Science", "AI & ML", etc.
+  skillLevel         String?            // "Beginner", "Intermediate", "Advanced"
+  preferredTypes     String?            // JSON string array e.g. ["Hackathon","Coding Contest"]
+  preferredModes     String?            // JSON string array e.g. ["online","hybrid"]
+  preferredLocations String?            // JSON string array e.g. ["Remote","USA","India"]
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  interests          Interest[]
+  savedOpportunities SavedOpportunity[]
+  reminders          Reminder[]
+}
+
+model Interest {
+  id        String   @id @default(uuid())
+  userId    String
+  tag       String   // e.g. "AI/ML", "Web Dev", "Cybersecurity", "Blockchain"
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tag])
+}
+
+model Opportunity {
+  id             String             @id @default(uuid())
+  title          String
+  description    String
+  type           String             // Hackathon, Coding Contest, Internship, Workshop, Scholarship, Technical Event/Conference
+  tags           String             // JSON string array of tags e.g. ["AI/ML", "Web Dev"]
+  organizer      String
+  mode           String             // online, offline, hybrid
+  location       String?
+  eligibility    String?            // e.g. "All students", "3rd & 4th year CS"
+  cost           String             @default("free") // free, paid
+  prizeOrStipend String?            // e.g. "$10,000", "₹30,000/mo"
+  deadline       DateTime?
+  startDate      DateTime?
+  endDate        DateTime?
+  url            String
+  sourceId       String?
+  status         String             @default("approved") // pending, approved, rejected
+  dedupeHash     String             @unique
+  viewsCount     Int                @default(0)
+  savesCount     Int                @default(0)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  source             Source?            @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  savedOpportunities SavedOpportunity[]
+  reminders          Reminder[]
+}
+
+model Source {
+  id               String        @id @default(uuid())
+  name             String
+  type             String        // api, rss, scraper, manual
+  config           String?       // JSON config or target URL
+  enabled          Boolean       @default(true)
+  lastRunAt        DateTime?
+  lastStatus       String?       // success, error, running
+  lastErrorMessage String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  opportunities Opportunity[]
+}
+
+model SavedOpportunity {
+  id            String      @id @default(uuid())
+  userId        String
+  opportunityId String
+  status        String      @default("saved") // saved, applied, interested, dismissed
+  notes         String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunity Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, opportunityId])
+}
+
+model Reminder {
+  id            String      @id @default(uuid())
+  userId        String
+  opportunityId String
+  sendAt        DateTime
+  daysBefore    Int         // 7, 3, 1
+  sent          Boolean     @default(false)
+  sentAt        DateTime?
+  createdAt     DateTime    @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunity Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, opportunityId, daysBefore])
+}
