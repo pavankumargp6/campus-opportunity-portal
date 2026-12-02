@@ -16,7 +16,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <div className="w-full">
         {label && (
-          <label htmlFor={textareaId} className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1.5">
+          <label htmlFor={textareaId} className="mb-1.5 block text-[13px] font-medium text-ink-soft">
             {label}
           </label>
         )}
@@ -24,9 +24,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           ref={ref}
           id={textareaId}
           className={cn(
-            "w-full px-4 py-2.5 border rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all resize-y min-h-[100px]",
-            error && "border-red-500 focus:ring-red-500",
-            !error && "border-gray-300 dark:border-gray-600",
+            "min-h-[100px] w-full resize-y rounded-[2px] border bg-surface px-3 py-2.5 text-sm text-ink transition-colors placeholder:text-muted/70 focus:border-moss focus:outline-none focus:ring-1 focus:ring-moss",
+            error ? "border-rust" : "border-rule",
             className
           )}
           aria-invalid={error ? "true" : "false"}
@@ -34,12 +33,12 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           {...props}
         />
         {error && (
-          <p id={`${textareaId}-error`} className="mt-1.5 text-sm text-red-600 dark:text-red-400" role="alert">
+          <p id={`${textareaId}-error`} className="mt-1.5 text-[13px] text-rust" role="alert">
             {error}
           </p>
         )}
         {helperText && !error && (
-          <p id={`${textareaId}-helper`} className="mt-1.5 text-sm text-gray-500 dark:text-gray-400">
+          <p id={`${textareaId}-helper`} className="mt-1.5 text-[13px] text-muted">
             {helperText}
           </p>
         )}

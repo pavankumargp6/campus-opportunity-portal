@@ -1,95 +1,143 @@
-"use client";
-
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
-import { ArrowRight, Sparkles, Shield, Clock, Users, Globe, Zap } from "lucide-react";
+import { formatDate, getDeadlineStatus, toDate } from "@/lib/utils";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 
-export function LandingHero() {
-  const features = [
-    { icon: Sparkles, title: "Smart Discovery", desc: "AI-powered recommendations based on your interests, skills, and academic profile." },
-    { icon: Shield, title: "Verified Listings", desc: "All opportunities reviewed by campus admins. No spam, no fake postings." },
-    { icon: Clock, title: "Never Miss Deadlines", desc: "Automatic reminders 7, 3, and 1 day before deadlines. Calendar integration included." },
-    { icon: Users, title: "Community Driven", desc: "Clubs and admins can post directly. Students can submit and upvote opportunities." },
-    { icon: Globe, title: "Global & Local", desc: "Filter by online, hybrid, or on-campus events worldwide. Find opportunities near you." },
-    { icon: Zap, title: "Real-time Updates", desc: "Auto-ingestion from Codeforces, Devpost, GitHub listings, and 10+ sources." },
-  ];
+type ClosingItem = {
+  id: string;
+  title: string;
+  type: string;
+  organizer: string;
+  deadline: Date | string | null;
+};
 
+export function LandingHero({
+  openListings,
+  closingThisWeek,
+  sourcesMonitored,
+  closing,
+}: {
+  openListings: number;
+  closingThisWeek: number;
+  sourcesMonitored: number;
+  closing: ClosingItem[];
+}) {
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-primary-50 via-white to-white dark:from-gray-900 dark:via-gray-900 dark:to-gray-900 py-20 lg:py-32">
-      <div className="container-main">
-        <div className="max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 text-sm font-medium mb-6 animate-fade-in">
-            <Zap className="w-4 h-4" />
-            <span>New: AI-powered personalized feed & automated reminders</span>
-          </div>
+    <section className="border-b border-rule">
+      <div className="container-main grid gap-14 py-14 min-[900px]:grid-cols-[1.35fr_0.9fr] min-[900px]:gap-20 lg:py-24">
+        <div className="max-w-2xl">
+          <p className="eyebrow">Office of Student Affairs · Opportunity register</p>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-gray-900 dark:text-white mb-6 animate-slide-up">
-            Discover Your Next
-            <br />
-            <span className="text-primary-600 dark:text-primary-400">Big Opportunity</span>
+          <h1 className="display mt-5 text-[clamp(2.6rem,6vw,4.4rem)] text-ink">
+            Everything worth applying to, in one register.
           </h1>
 
-          <p className="text-lg sm:text-xl text-gray-600 dark:text-gray-300 mb-10 max-w-2xl mx-auto animate-slide-up" style={{ animationDelay: "100ms" }}>
-            One platform to discover hackathons, coding contests, internships, workshops, scholarships, and technical events.
-            No more scattered WhatsApp groups, LinkedIn posts, or missed deadlines.
+          <p className="mt-6 max-w-xl text-[15px] leading-7 text-muted">
+            Hackathons, internships, coding contests, workshops and scholarships, reviewed by the
+            office and updated each day. Save what interests you — the deadlines stay in one place.
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16 animate-slide-up" style={{ animationDelay: "200ms" }}>
-            <Link href="/register">
-              <Button size="lg" className="w-full sm:w-auto gap-2">
-                Get Started Free
-                <ArrowRight className="w-5 h-5" />
-              </Button>
-            </Link>
+          <div className="mt-8 flex flex-wrap items-center gap-5">
             <Link href="/browse">
-              <Button variant="secondary" size="lg" className="w-full sm:w-auto">
-                Browse Opportunities
+              <Button size="lg" className="gap-2">
+                Browse the register
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Button>
+            </Link>
+            <Link
+              href="/for-you"
+              className="text-[13px] font-medium text-ink-soft underline decoration-rule-strong underline-offset-4 transition-colors hover:text-moss hover:decoration-moss"
+            >
+              How selection works
             </Link>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-8 text-sm text-gray-500 dark:text-gray-400 animate-fade-in" style={{ animationDelay: "300ms" }}>
-            <span className="flex items-center gap-1.5">
-              <Shield className="w-4 h-4" />
-              50+ verified sources
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Clock className="w-4 h-4" />
-              Real-time updates
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Users className="w-4 h-4" />
-              10k+ students
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Globe className="w-4 h-4" />
-              Global & local
-            </span>
-          </div>
-        </div>
-
-        {/* Feature Grid */}
-        <div className="mt-20 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {features.map((feature, index) => (
-            <div
-              key={feature.title}
-              className="group p-6 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 hover:shadow-xl hover:border-primary-200 dark:hover:border-primary-800 transition-all duration-300 animate-slide-up"
-              style={{ animationDelay: `${400 + index * 100}ms` }}
-            >
-              <div className="w-12 h-12 rounded-lg bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                <feature.icon className="w-6 h-6 text-primary-600 dark:text-primary-400" />
-              </div>
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">{feature.title}</h3>
-              <p className="text-gray-600 dark:text-gray-400 text-sm">{feature.desc}</p>
+          <dl className="mt-12 grid max-w-lg grid-cols-3 gap-6 border-t border-rule pt-6">
+            <div>
+              <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+                Open listings
+              </dt>
+              <dd className="mt-1 font-serif text-3xl text-ink">{openListings}</dd>
             </div>
-          ))}
+            <div>
+              <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+                Closing this week
+              </dt>
+              <dd className="mt-1 font-serif text-3xl text-rust">{closingThisWeek}</dd>
+            </div>
+            <div>
+              <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+                Sources monitored
+              </dt>
+              <dd className="mt-1 font-serif text-3xl text-ink">{sourcesMonitored}</dd>
+            </div>
+          </dl>
         </div>
-      </div>
 
-      {/* Background Decoration */}
-      <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-primary-100/50 dark:bg-primary-900/20 rounded-full blur-3xl animate-pulse-soft" />
-        <div className="absolute bottom-0 left-0 w-96 h-96 bg-accent-100/50 dark:bg-accent-900/20 rounded-full blur-3xl animate-pulse-soft" style={{ animationDelay: "1s" }} />
+        <aside className="self-start border border-rule bg-surface">
+          <div className="flex items-baseline justify-between border-b border-rule px-5 py-4">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink">
+              Closing this week
+            </h2>
+            <span className="text-[11px] text-muted">Next deadlines</span>
+          </div>
+
+          {closing.length === 0 ? (
+            <p className="px-5 py-8 text-sm text-muted">
+              No deadlines in the next seven days. The full register is still open.
+            </p>
+          ) : (
+            <ul>
+              {closing.map((item) => {
+                const deadline = toDate(item.deadline);
+                const status = getDeadlineStatus(deadline);
+                return (
+                  <li key={item.id} className="border-b border-rule last:border-b-0">
+                    <Link
+                      href={`/opportunities/${item.id}`}
+                      className="group grid grid-cols-[3.2rem_1fr_auto] gap-4 px-5 py-5 transition-colors hover:bg-surface-2"
+                    >
+                      <div className="border-r border-rule pr-3">
+                        <span className="block font-serif text-2xl leading-none text-ink">
+                          {deadline ? formatDate(deadline, "d") : "—"}
+                        </span>
+                        <span className="mt-1 block text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
+                          {deadline ? formatDate(deadline, "MMM") : "TBA"}
+                        </span>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-rust">
+                          {item.type}
+                        </p>
+                        <h3 className="mt-1 line-clamp-2 font-serif text-[17px] leading-snug text-ink group-hover:underline group-hover:decoration-rule-strong group-hover:underline-offset-4">
+                          {item.title}
+                        </h3>
+                        <p className="mt-1 truncate text-[11px] text-muted">{item.organizer}</p>
+                      </div>
+                      <div className="flex flex-col items-end justify-between">
+                        <span className="text-[11px] text-muted">{status.label}</span>
+                        <ArrowUpRight
+                          className="h-3.5 w-3.5 text-muted transition-colors group-hover:text-moss"
+                          aria-hidden="true"
+                        />
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <div className="border-t border-rule px-5 py-3">
+            <Link
+              href="/browse?sort=deadline"
+              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-ink-soft transition-colors hover:text-moss"
+            >
+              See every deadline
+              <ArrowRight className="h-3 w-3" aria-hidden="true" />
+            </Link>
+          </div>
+        </aside>
       </div>
     </section>
   );

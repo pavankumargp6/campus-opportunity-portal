@@ -11,29 +11,30 @@ interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 
 export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
   ({ className, variant = "default", value, children, ...props }, ref) => {
-    let colorClasses = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium";
+    let colorClasses =
+      "inline-flex items-center rounded-[2px] border px-2 py-0.5 text-[11px] font-medium leading-[1.5] tracking-[0.01em]";
 
     if (variant === "type" && value && TYPE_COLORS[value]) {
-      colorClasses += ` ${TYPE_COLORS[value].bg} ${TYPE_COLORS[value].text} ${TYPE_COLORS[value].border} border`;
+      colorClasses += ` ${TYPE_COLORS[value].bg} ${TYPE_COLORS[value].text} ${TYPE_COLORS[value].border}`;
     } else if (variant === "mode" && value && MODE_BADGES[value]) {
-      colorClasses += ` ${MODE_BADGES[value].color} border`;
+      colorClasses += ` ${MODE_BADGES[value].color} border-rule`;
     } else if (variant === "cost" && value && COST_BADGES[value]) {
-      colorClasses += ` ${COST_BADGES[value].color} border`;
-    } else if (variant === "tag" && value && TAG_COLORS[value]) {
-      colorClasses += ` ${TAG_COLORS[value]} text-white`;
+      colorClasses += ` ${COST_BADGES[value].color} border-rule`;
+    } else if (variant === "tag" && value) {
+      colorClasses += ` ${TAG_COLORS[value] || "bg-surface-2 text-ink-soft border-rule"}`;
     } else if (variant === "status") {
       const statusColors: Record<string, string> = {
-        saved: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
-        applied: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-        interested: "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300",
-        dismissed: "bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-300",
-        pending: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
-        approved: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-        rejected: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
+        saved: "bg-moss-soft text-moss border-rule",
+        applied: "bg-moss-soft text-moss border-rule",
+        interested: "bg-gold-soft text-gold border-rule",
+        dismissed: "bg-surface-2 text-muted border-rule",
+        pending: "bg-gold-soft text-gold border-rule",
+        approved: "bg-moss-soft text-moss border-rule",
+        rejected: "bg-rust-soft text-rust border-rule",
       };
-      colorClasses += ` ${statusColors[value || ""] || "bg-gray-100 text-gray-800"} border`;
+      colorClasses += ` ${statusColors[value || ""] || "bg-surface-2 text-muted border-rule"}`;
     } else {
-      colorClasses += " bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200";
+      colorClasses += " bg-surface-2 text-ink-soft border-rule";
     }
 
     return (

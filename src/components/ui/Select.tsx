@@ -22,7 +22,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     return (
       <div className="w-full">
         {label && (
-          <label htmlFor={selectId} className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1.5">
+          <label htmlFor={selectId} className="mb-1.5 block text-[13px] font-medium text-ink-soft">
             {label}
           </label>
         )}
@@ -30,9 +30,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           ref={ref}
           id={selectId}
           className={cn(
-            "w-full px-4 py-2.5 border rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all appearance-none",
-            error && "border-red-500 focus:ring-red-500",
-            !error && "border-gray-300 dark:border-gray-600",
+            "w-full rounded-[2px] border bg-surface px-3 py-2.5 text-sm text-ink transition-colors focus:border-moss focus:outline-none focus:ring-1 focus:ring-moss",
+            error ? "border-rust" : "border-rule",
             className
           )}
           aria-invalid={error ? "true" : "false"}
@@ -50,7 +49,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           ))}
         </select>
         {error && (
-          <p className="mt-1.5 text-sm text-red-600 dark:text-red-400" role="alert">
+          <p className="mt-1.5 text-[13px] text-rust" role="alert">
             {error}
           </p>
         )}

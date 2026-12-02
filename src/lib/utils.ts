@@ -1,12 +1,29 @@
 import { format, formatDistanceToNow, parseISO, isValid } from "date-fns";
 
 /**
+ * Coerce any date-ish value (Prisma Date, JSON string, timestamp) into a Date.
+ * JSON responses from the API return ISO strings, so client components must
+ * never assume a Date instance.
+ */
+export function toDate(value: Date | string | number | null | undefined): Date | null {
+  if (value === null || value === undefined || value === "") return null;
+  if (value instanceof Date) return isValid(value) ? value : null;
+  if (typeof value === "number") {
+    const fromNumber = new Date(value);
+    return isValid(fromNumber) ? fromNumber : null;
+  }
+  const parsed = parseISO(value);
+  if (isValid(parsed)) return parsed;
+  const fallback = new Date(value);
+  return isValid(fallback) ? fallback : null;
+}
+
+/**
  * Format date for display
  */
 export function formatDate(date: Date | string | null, pattern = "MMM d, yyyy"): string {
-  if (!date) return "TBA";
-  const d = typeof date === "string" ? parseISO(date) : date;
-  if (!isValid(d)) return "Invalid Date";
+  const d = toDate(date);
+  if (!d) return "TBA";
   return format(d, pattern);
 }
 
@@ -21,9 +38,8 @@ export function formatDateTime(date: Date | string | null): string {
  * Relative time (e.g., "in 3 days", "2 hours ago")
  */
 export function relativeTime(date: Date | string | null): string {
-  if (!date) return "Date TBD";
-  const d = typeof date === "string" ? parseISO(date) : date;
-  if (!isValid(d)) return "Invalid Date";
+  const d = toDate(date);
+  if (!d) return "Date TBD";
   return formatDistanceToNow(d, { addSuffix: true });
 }
 
@@ -31,9 +47,8 @@ export function relativeTime(date: Date | string | null): string {
  * Days until deadline (negative if passed)
  */
 export function daysUntil(date: Date | string | null): number | null {
-  if (!date) return null;
-  const d = typeof date === "string" ? parseISO(date) : date;
-  if (!isValid(d)) return null;
+  const d = toDate(date);
+  if (!d) return null;
   const now = new Date();
   const diffMs = d.getTime() - now.getTime();
   return Math.ceil(diffMs / (1000 * 60 * 60 * 24));
@@ -55,50 +70,50 @@ export function getDeadlineStatus(date: Date | string | null): { label: string; 
 }
 
 /**
- * Type badge color mapping
+ * Type badge styles. Muted, editorial tints rather than saturated hues.
  */
 export const TYPE_COLORS: Record<string, { bg: string; text: string; border: string }> = {
-  "Hackathon": { bg: "bg-purple-100 dark:bg-purple-900/30", text: "text-purple-800 dark:text-purple-300", border: "border-purple-200 dark:border-purple-800" },
-  "Coding Contest": { bg: "bg-blue-100 dark:bg-blue-900/30", text: "text-blue-800 dark:text-blue-300", border: "border-blue-200 dark:border-blue-800" },
-  "Internship": { bg: "bg-green-100 dark:bg-green-900/30", text: "text-green-800 dark:text-green-300", border: "border-green-200 dark:border-green-800" },
-  "Workshop": { bg: "bg-orange-100 dark:bg-orange-900/30", text: "text-orange-800 dark:text-orange-300", border: "border-orange-200 dark:border-orange-800" },
-  "Scholarship": { bg: "bg-amber-100 dark:bg-amber-900/30", text: "text-amber-800 dark:text-amber-300", border: "border-amber-200 dark:border-amber-800" },
-  "Technical Event/Conference": { bg: "bg-indigo-100 dark:bg-indigo-900/30", text: "text-indigo-800 dark:text-indigo-300", border: "border-indigo-200 dark:border-indigo-800" },
+  "Hackathon": { bg: "bg-rust-soft", text: "text-rust", border: "border-rule" },
+  "Coding Contest": { bg: "bg-moss-soft", text: "text-moss", border: "border-rule" },
+  "Internship": { bg: "bg-moss-soft", text: "text-moss", border: "border-rule" },
+  "Workshop": { bg: "bg-surface-2", text: "text-ink-soft", border: "border-rule" },
+  "Scholarship": { bg: "bg-gold-soft", text: "text-gold", border: "border-rule" },
+  "Technical Event/Conference": { bg: "bg-surface-2", text: "text-ink-soft", border: "border-rule" },
 };
 
 /**
- * Tag color mapping
+ * Tag styles. One neutral treatment keeps the taxonomy readable without a rainbow.
  */
 export const TAG_COLORS: Record<string, string> = {
-  "AI/ML": "bg-gradient-to-r from-purple-500 to-pink-500",
-  "Web Dev": "bg-gradient-to-r from-blue-500 to-cyan-500",
-  "App Dev": "bg-gradient-to-r from-pink-500 to-rose-500",
-  "Cybersecurity": "bg-gradient-to-r from-red-500 to-orange-500",
-  "Data Science": "bg-gradient-to-r from-emerald-500 to-teal-500",
-  "Cloud/DevOps": "bg-gradient-to-r from-sky-500 to-blue-500",
-  "Blockchain": "bg-gradient-to-r from-yellow-500 to-amber-500",
-  "IoT/Robotics": "bg-gradient-to-r from-violet-500 to-purple-500",
-  "Competitive Programming": "bg-gradient-to-r from-orange-500 to-red-500",
-  "Design/UI-UX": "bg-gradient-to-r from-fuchsia-500 to-pink-500",
-  "Open Source": "bg-gradient-to-r from-green-500 to-emerald-500",
-  "General": "bg-gradient-to-r from-gray-500 to-slate-500",
+  "AI/ML": "bg-surface-2 text-ink-soft border-rule",
+  "Web Dev": "bg-surface-2 text-ink-soft border-rule",
+  "App Dev": "bg-surface-2 text-ink-soft border-rule",
+  "Cybersecurity": "bg-surface-2 text-ink-soft border-rule",
+  "Data Science": "bg-surface-2 text-ink-soft border-rule",
+  "Cloud/DevOps": "bg-surface-2 text-ink-soft border-rule",
+  "Blockchain": "bg-surface-2 text-ink-soft border-rule",
+  "IoT/Robotics": "bg-surface-2 text-ink-soft border-rule",
+  "Competitive Programming": "bg-surface-2 text-ink-soft border-rule",
+  "Design/UI-UX": "bg-surface-2 text-ink-soft border-rule",
+  "Open Source": "bg-surface-2 text-ink-soft border-rule",
+  "General": "bg-surface-2 text-ink-soft border-rule",
 };
 
 /**
  * Mode badge
  */
 export const MODE_BADGES: Record<string, { label: string; color: string }> = {
-  online: { label: "Online", color: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300" },
-  offline: { label: "Offline", color: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300" },
-  hybrid: { label: "Hybrid", color: "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300" },
+  online: { label: "Online", color: "bg-moss-soft text-moss" },
+  offline: { label: "On campus", color: "bg-surface-2 text-ink-soft" },
+  hybrid: { label: "Hybrid", color: "bg-gold-soft text-gold" },
 };
 
 /**
  * Cost badge
  */
 export const COST_BADGES: Record<string, { label: string; color: string }> = {
-  free: { label: "Free", color: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300" },
-  paid: { label: "Paid", color: "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300" },
+  free: { label: "Free", color: "bg-moss-soft text-moss" },
+  paid: { label: "Paid", color: "bg-rust-soft text-rust" },
 };
 
 /**
@@ -108,9 +123,9 @@ export function generateICal(opportunity: {
   id: string;
   title: string;
   description: string;
-  startDate: Date | null;
-  endDate: Date | null;
-  deadline: Date | null;
+  startDate: Date | string | null;
+  endDate: Date | string | null;
+  deadline: Date | string | null;
   url: string;
   location: string | null;
   organizer: string;
@@ -119,13 +134,16 @@ export function generateICal(opportunity: {
   const dtStamp = format(now, "yyyyMMdd'T'HHmmss'Z'");
   const uid = `${opportunity.id}@campus-opportunity-portal`;
 
-  const dtStart = opportunity.startDate
-    ? format(opportunity.startDate, "yyyyMMdd'T'HHmmss'Z'")
+  const startDate = toDate(opportunity.startDate);
+  const endDate = toDate(opportunity.endDate);
+
+  const dtStart = startDate
+    ? format(startDate, "yyyyMMdd'T'HHmmss'Z'")
     : format(now, "yyyyMMdd'T'HHmmss'Z'");
 
-  const dtEnd = opportunity.endDate
-    ? format(opportunity.endDate, "yyyyMMdd'T'HHmmss'Z'")
-    : format(new Date((opportunity.startDate?.getTime() ?? now.getTime()) + 3600000), "yyyyMMdd'T'HHmmss'Z'");
+  const dtEnd = endDate
+    ? format(endDate, "yyyyMMdd'T'HHmmss'Z'")
+    : format(new Date((startDate?.getTime() ?? now.getTime()) + 3600000), "yyyyMMdd'T'HHmmss'Z'");
 
   const description = [
     opportunity.description,
@@ -160,13 +178,14 @@ export function generateICal(opportunity: {
 }
 
 /**
- * Generate Google Calendar "Add to Calendar" URL
+ * Generate Google Calendar "Add to Calendar" URL.
+ * Accepts Date objects (server) or ISO strings (client JSON).
  */
 export function generateGoogleCalendarUrl(opportunity: {
   title: string;
   description: string;
-  startDate: Date | null;
-  endDate: Date | null;
+  startDate: Date | string | null;
+  endDate: Date | string | null;
   location: string | null;
   url: string;
 }): string {
@@ -175,8 +194,15 @@ export function generateGoogleCalendarUrl(opportunity: {
   params.set("text", opportunity.title);
   params.set("details", `${opportunity.description}\n\nApply: ${opportunity.url}`);
 
-  if (opportunity.startDate) {
-    params.set("dates", `${format(opportunity.startDate, "yyyyMMdd'T'HHmmss'Z'")}/${format(opportunity.endDate || new Date(opportunity.startDate.getTime() + 3600000), "yyyyMMdd'T'HHmmss'Z'")}`);
+  const startDate = toDate(opportunity.startDate);
+  const endDate = toDate(opportunity.endDate);
+
+  if (startDate) {
+    const end = endDate ?? new Date(startDate.getTime() + 3600000);
+    params.set(
+      "dates",
+      `${format(startDate, "yyyyMMdd'T'HHmmss'Z'")}/${format(end, "yyyyMMdd'T'HHmmss'Z'")}`
+    );
   }
 
   if (opportunity.location) {

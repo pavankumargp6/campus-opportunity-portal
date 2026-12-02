@@ -8,8 +8,6 @@ import { OpportunityCard } from "@/components/opportunities/OpportunityCard";
 import { FilterSidebar, FilterState } from "@/components/opportunities/FilterSidebar";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
-import { getServerUser } from "@/lib/auth-server";
-import { X, Filter } from "lucide-react";
 
 const DEFAULT_FILTERS: FilterState = {
   search: "",
@@ -33,7 +31,6 @@ function BrowsePageContent() {
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // Initialize filters from URL
   useEffect(() => {
     const initialFilters: FilterState = {
       search: searchParams.get("search") || "",
@@ -48,15 +45,13 @@ function BrowsePageContent() {
     setFilters(initialFilters);
   }, [searchParams]);
 
-  // Fetch user
   useEffect(() => {
     fetch("/api/auth/me")
-      .then(res => res.json())
-      .then(data => setUser(data.user))
+      .then((res) => res.json())
+      .then((data) => setUser(data.user))
       .catch(() => setUser(null));
   }, []);
 
-  // Fetch opportunities
   const fetchOpportunities = useCallback(async () => {
     setLoading(true);
     try {
@@ -75,7 +70,7 @@ function BrowsePageContent() {
       const response = await fetch(`/api/opportunities?${params.toString()}`);
       const data = await response.json();
       setOpportunities(data.opportunities || []);
-      setPagination(prev => ({ ...prev, ...data.pagination }));
+      setPagination((prev) => ({ ...prev, ...data.pagination }));
     } catch (error) {
       console.error("Failed to fetch opportunities:", error);
     } finally {
@@ -87,11 +82,10 @@ function BrowsePageContent() {
     fetchOpportunities();
   }, [fetchOpportunities]);
 
-  // Update URL when filters change
   const updateFilters = (newFilters: Partial<FilterState>) => {
-    const updated = { ...filters, ...newFilters, page: 1 };
+    const updated = { ...filters, ...newFilters };
     setFilters(updated);
-    setPagination(prev => ({ ...prev, page: 1 }));
+    setPagination((prev) => ({ ...prev, page: 1 }));
 
     const params = new URLSearchParams();
     Object.entries(updated).forEach(([key, value]) => {
@@ -107,12 +101,18 @@ function BrowsePageContent() {
 
   const clearFilters = () => {
     setFilters(DEFAULT_FILTERS);
-    setPagination(prev => ({ ...prev, page: 1 }));
+    setPagination((prev) => ({ ...prev, page: 1 }));
     router.push(pathname, { scroll: false });
   };
 
-  const hasActiveFilters = filters.search || filters.type || filters.tags.length > 0 ||
-    filters.mode || filters.location || filters.cost || filters.closingSoon;
+  const hasActiveFilters =
+    filters.search ||
+    filters.type ||
+    filters.tags.length > 0 ||
+    filters.mode ||
+    filters.location ||
+    filters.cost ||
+    filters.closingSoon;
 
   const handleSave = async (opportunityId: string, status: string) => {
     try {
@@ -121,10 +121,9 @@ function BrowsePageContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ opportunityId, status }),
       });
-      // Refresh to update saved status
-      setOpportunities(prev => prev.map(o =>
-        o.id === opportunityId ? { ...o, savedStatus: status } : o
-      ));
+      setOpportunities((prev) =>
+        prev.map((o) => (o.id === opportunityId ? { ...o, savedStatus: status } : o))
+      );
     } catch (error) {
       console.error("Failed to save:", error);
     }
@@ -133,115 +132,117 @@ function BrowsePageContent() {
   const handleRemoveSaved = async (opportunityId: string) => {
     try {
       await fetch(`/api/saved?opportunityId=${opportunityId}`, { method: "DELETE" });
-      setOpportunities(prev => prev.map(o =>
-        o.id === opportunityId ? { ...o, savedStatus: null } : o
-      ));
+      setOpportunities((prev) =>
+        prev.map((o) => (o.id === opportunityId ? { ...o, savedStatus: null } : o))
+      );
     } catch (error) {
       console.error("Failed to remove:", error);
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-gray-900">
+    <div className="flex min-h-screen flex-col">
       <Navbar user={user} />
       <main className="flex-1">
-        <div className="container-main py-8">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Browse Opportunities</h1>
-              <p className="text-gray-600 dark:text-gray-400 mt-1">
-                {pagination.total} opportunities found
-                {hasActiveFilters && <span className="ml-2 text-primary-600 dark:text-primary-400">(filtered)</span>}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
+        <div className="container-main py-10 lg:py-14">
+          <header className="border-b border-rule pb-8">
+            <p className="eyebrow">Registry</p>
+            <div className="mt-2 flex flex-wrap items-end justify-between gap-6">
+              <div>
+                <h1 className="display text-4xl text-ink sm:text-5xl">Browse the register</h1>
+                <p className="mt-3 text-sm text-muted" aria-live="polite">
+                  {pagination.total} open {pagination.total === 1 ? "listing" : "listings"}
+                  {hasActiveFilters ? " matching your filters" : ""}
+                </p>
+              </div>
               {hasActiveFilters && (
-                <Button variant="ghost" size="sm" onClick={clearFilters}>
-                  <X className="w-4 h-4 mr-1" />
-                  Clear Filters
-                </Button>
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="text-[12px] font-medium text-ink-soft underline decoration-rule-strong underline-offset-4 transition-colors hover:text-moss"
+                >
+                  Clear all filters
+                </button>
               )}
-              <FilterSidebar
-                filters={filters}
-                onFiltersChange={updateFilters}
-                onClear={clearFilters}
-                isOpen={sidebarOpen}
-                onToggle={() => setSidebarOpen(!sidebarOpen)}
-              />
+            </div>
+          </header>
+
+          <div className="mt-8 grid gap-10 lg:grid-cols-[220px_1fr] xl:gap-14">
+            <FilterSidebar
+              filters={filters}
+              onFiltersChange={updateFilters}
+              onClear={clearFilters}
+              isOpen={sidebarOpen}
+              onToggle={() => setSidebarOpen(!sidebarOpen)}
+            />
+
+            <div>
+              {loading ? (
+                <div className="grid gap-6 md:grid-cols-2">
+                  {[1, 2, 3, 4].map((i) => (
+                    <div key={i} className="border border-rule bg-surface p-6">
+                      <div className="h-3 w-24 animate-pulse bg-surface-2" />
+                      <div className="mt-4 h-6 w-4/5 animate-pulse bg-surface-2" />
+                      <div className="mt-3 h-3 w-full animate-pulse bg-surface-2" />
+                      <div className="mt-2 h-3 w-2/3 animate-pulse bg-surface-2" />
+                      <div className="mt-6 h-20 animate-pulse bg-surface-2/60" />
+                    </div>
+                  ))}
+                </div>
+              ) : opportunities.length === 0 ? (
+                <div className="border-t border-rule py-16">
+                  <h3 className="font-serif text-2xl text-ink">Nothing matches those filters.</h3>
+                  <p className="mt-2 max-w-md text-sm leading-6 text-muted">
+                    Try removing a domain or widening the location. The register only shows listings
+                    whose deadline has not passed.
+                  </p>
+                  <Button variant="secondary" className="mt-6" onClick={clearFilters}>
+                    Clear all filters
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <div className="grid gap-6 md:grid-cols-2">
+                    {opportunities.map((opp) => (
+                      <OpportunityCard
+                        key={opp.id}
+                        opportunity={opp}
+                        onSave={handleSave}
+                        onRemoveSaved={handleRemoveSaved}
+                      />
+                    ))}
+                  </div>
+
+                  {pagination.totalPages > 1 && (
+                    <nav
+                      className="mt-10 flex items-center justify-between border-t border-rule pt-5"
+                      aria-label="Pagination"
+                    >
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setPagination((prev) => ({ ...prev, page: prev.page - 1 }))}
+                        disabled={pagination.page === 1}
+                      >
+                        Previous
+                      </Button>
+                      <span className="text-[12px] text-muted">
+                        Page {pagination.page} of {pagination.totalPages}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setPagination((prev) => ({ ...prev, page: prev.page + 1 }))}
+                        disabled={pagination.page === pagination.totalPages}
+                      >
+                        Next
+                      </Button>
+                    </nav>
+                  )}
+                </>
+              )}
             </div>
           </div>
-
-          {/* Results */}
-          {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[1, 2, 3, 4, 5, 6].map(i => (
-                <div key={i} className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 animate-pulse space-y-4">
-                  <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4" />
-                  <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-1/2" />
-                  <div className="space-y-2">
-                    <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-full" />
-                    <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4" />
-                    <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-1/2" />
-                  </div>
-                  <div className="flex gap-2">
-                    <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded-full w-20" />
-                    <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded-full w-24" />
-                    <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded-full w-28" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : opportunities.length === 0 ? (
-            <div className="text-center py-16">
-              <div className="w-16 h-16 mx-auto mb-4 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center">
-                <Filter className="w-8 h-8 text-gray-400" />
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">No opportunities found</h3>
-              <p className="text-gray-600 dark:text-gray-400 mb-6 max-w-md mx-auto">
-                Try adjusting your filters or search terms to find more opportunities.
-              </p>
-              <Button variant="secondary" onClick={clearFilters}>Clear All Filters</Button>
-            </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {opportunities.map(opp => (
-                  <OpportunityCard
-                    key={opp.id}
-                    opportunity={opp}
-                    onSave={handleSave}
-                    onRemoveSaved={handleRemoveSaved}
-                  />
-                ))}
-              </div>
-
-              {/* Pagination */}
-              {pagination.totalPages > 1 && (
-                <div className="flex items-center justify-center gap-2 mt-10">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setPagination(prev => ({ ...prev, page: prev.page - 1 }))}
-                    disabled={pagination.page === 1}
-                  >
-                    Previous
-                  </Button>
-                  <span className="px-4 text-sm text-gray-600 dark:text-gray-400">
-                    Page {pagination.page} of {pagination.totalPages}
-                  </span>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setPagination(prev => ({ ...prev, page: prev.page + 1 }))}
-                    disabled={pagination.page === pagination.totalPages}
-                  >
-                    Next
-                  </Button>
-                </div>
-              )}
-            </>
-          )}
         </div>
       </main>
       <Footer />
@@ -251,7 +252,13 @@ function BrowsePageContent() {
 
 export default function BrowsePage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><Spinner size="lg" /></div>}>
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center">
+          <Spinner size="lg" />
+        </div>
+      }
+    >
       <BrowsePageContent />
     </Suspense>
   );

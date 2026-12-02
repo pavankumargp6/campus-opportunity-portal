@@ -11,20 +11,26 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "primary", size = "md", loading, disabled, children, ...props }, ref) => {
-    const baseStyles = "inline-flex items-center justify-center font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed";
+    const baseStyles =
+      "inline-flex items-center justify-center rounded-[2px] font-medium tracking-[0.01em] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-moss disabled:opacity-50 disabled:cursor-not-allowed";
 
     const variants = {
-      primary: "bg-primary-600 text-white hover:bg-primary-700 focus:ring-primary-500",
-      secondary: "border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 focus:ring-primary-500",
-      ghost: "text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 focus:ring-primary-500",
-      destructive: "bg-red-600 text-white hover:bg-red-700 focus:ring-red-500",
-      outline: "border border-gray-300 dark:border-gray-600 bg-transparent hover:bg-gray-50 dark:hover:bg-gray-800 focus:ring-primary-500",
+      primary:
+        "border border-transparent bg-[#2f5541] text-[#fbf8ef] hover:bg-[#264634] dark:bg-[#8fbfa3] dark:text-[#12140f] dark:hover:bg-[#a3cfb4]",
+      secondary:
+        "border border-rule-strong bg-transparent text-ink hover:bg-surface-2",
+      ghost:
+        "border border-transparent text-ink-soft hover:bg-surface-2 hover:text-ink",
+      destructive:
+        "border border-transparent bg-rust text-[#fbf8ef] hover:opacity-90",
+      outline:
+        "border border-rule-strong bg-transparent text-ink hover:border-ink hover:bg-surface-2",
     };
 
     const sizes = {
-      sm: "px-3 py-1.5 text-sm",
-      md: "px-5 py-2.5 text-sm",
-      lg: "px-6 py-3 text-base",
+      sm: "px-3 py-1.5 text-[13px]",
+      md: "px-4 py-2 text-sm",
+      lg: "px-6 py-3 text-[15px]",
       icon: "p-2",
     };
 

@@ -94,7 +94,7 @@ export default async function OpportunityPage({ params }: Props) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-gray-900">
+    <div className="flex min-h-screen flex-col">
       <Navbar user={user} />
       <main className="flex-1">
         <OpportunityDetail opportunity={opportunityData} user={user} />

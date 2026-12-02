@@ -3,25 +3,40 @@
 import { useState, useEffect } from "react";
 import { Navbar } from "@/components/common/Navbar";
 import { Footer } from "@/components/common/Footer";
-import { OpportunityCard } from "@/components/opportunities/OpportunityCard";
 import { Button } from "@/components/ui/Button";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { getServerUser } from "@/lib/auth-server";
-import { Shield, RefreshCw, Clock, CheckCircle, XCircle, Filter, MoreVertical } from "lucide-react";
-import { formatDate, getDeadlineStatus, cn } from "@/lib/utils";
+import { RefreshCw, CheckCircle, XCircle, ExternalLink, ShieldCheck } from "lucide-react";
+import { formatDate, getDeadlineStatus, cn, toDate } from "@/lib/utils";
+
+type PendingItem = {
+  id: string;
+  title: string;
+  description: string;
+  type: string;
+  organizer: string;
+  mode: string;
+  location: string | null;
+  deadline: Date | string | null;
+  url: string;
+  source?: { id: string; name: string; type: string } | null;
+};
+
+const MODE_LABELS: Record<string, string> = {
+  online: "Online",
+  offline: "On campus",
+  hybrid: "Hybrid",
+};
 
 export default function AdminReviewPage() {
   const [user, setUser] = useState<{ id: string; name: string; email: string; role: string } | null>(null);
-  const [pendingItems, setPendingItems] = useState<any[]>([]);
+  const [pendingItems, setPendingItems] = useState<PendingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
-  // Fetch user
   useEffect(() => {
     fetch("/api/auth/me")
-      .then(res => res.json())
-      .then(data => {
+      .then((res) => res.json())
+      .then((data) => {
         if (data.user?.role !== "ADMIN") {
           window.location.href = "/";
         } else {
@@ -30,11 +45,10 @@ export default function AdminReviewPage() {
       });
   }, []);
 
-  // Fetch pending items
   useEffect(() => {
-    fetch("/api/admin?action=ingestion")
-      .then(res => res.json())
-      .then(data => {
+    fetch("/api/admin")
+      .then((res) => res.json())
+      .then((data) => {
         setPendingItems(data.pending || []);
         setLoading(false);
       })
@@ -49,7 +63,7 @@ export default function AdminReviewPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "approve", opportunityId }),
       });
-      setPendingItems(prev => prev.filter(item => item.id !== opportunityId));
+      setPendingItems((prev) => prev.filter((item) => item.id !== opportunityId));
     } catch (error) {
       console.error("Failed to approve:", error);
     } finally {
@@ -66,7 +80,7 @@ export default function AdminReviewPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "reject", opportunityId, reason }),
       });
-      setPendingItems(prev => prev.filter(item => item.id !== opportunityId));
+      setPendingItems((prev) => prev.filter((item) => item.id !== opportunityId));
     } catch (error) {
       console.error("Failed to reject:", error);
     } finally {
@@ -83,10 +97,9 @@ export default function AdminReviewPage() {
       });
       const data = await res.json();
       alert(data.message);
-      // Refresh
-      fetch("/api/admin?action=ingestion")
-        .then(r => r.json())
-        .then(d => setPendingItems(d.pending || []));
+      fetch("/api/admin")
+        .then((r) => r.json())
+        .then((d) => setPendingItems(d.pending || []));
     } catch (error) {
       console.error("Failed to trigger ingestion:", error);
     }
@@ -96,165 +109,187 @@ export default function AdminReviewPage() {
     return null;
   }
 
+  const stats = [
+    { label: "Pending review", value: pendingItems.length },
+    {
+      label: "From scrapers",
+      value: pendingItems.filter((i) => i.source?.type === "scraper").length,
+    },
+    {
+      label: "Manual submissions",
+      value: pendingItems.filter((i) => i.source?.type === "manual").length,
+    },
+    {
+      label: "Expired deadlines",
+      value: pendingItems.filter((i) => {
+        const deadline = toDate(i.deadline);
+        return deadline ? deadline.getTime() < Date.now() : false;
+      }).length,
+    },
+  ];
+
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-gray-900">
+    <div className="flex min-h-screen flex-col">
       <Navbar user={user} />
       <main className="flex-1">
-        <div className="container-main py-8">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
-                <Shield className="w-8 h-8 text-primary-600" />
-                Review Queue
-              </h1>
-              <p className="text-gray-600 dark:text-gray-400 mt-1">
-                {pendingItems.length} opportunit{pendingItems.length === 1 ? "y" : "ies"} awaiting review
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
+        <div className="container-main py-10 lg:py-14">
+          <header className="border-b border-rule pb-8">
+            <p className="eyebrow">Staff · Review queue</p>
+            <div className="mt-2 flex flex-wrap items-end justify-between gap-5">
+              <div>
+                <h1 className="display text-4xl text-ink sm:text-5xl">Review queue</h1>
+                <p className="mt-3 text-sm text-muted">
+                  {pendingItems.length} {pendingItems.length === 1 ? "listing" : "listings"} awaiting
+                  review. Approved listings appear in the public register immediately.
+                </p>
+              </div>
               <Button variant="secondary" onClick={handleTriggerIngestion} className="gap-2">
-                <RefreshCw className="w-4 h-4" />
-                Trigger Ingestion
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                Run ingestion
               </Button>
             </div>
-          </div>
+          </header>
 
-          {/* Stats Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-            <Card>
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
-                    <Clock className="w-6 h-6 text-blue-600" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-gray-900 dark:text-white">{pendingItems.length}</p>
-                    <p className="text-sm text-gray-500">Pending Review</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
-                    <Filter className="w-6 h-6 text-purple-600" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-gray-900 dark:text-white">
-                      {pendingItems.filter(i => i.source?.type === "scraper").length}
-                    </p>
-                    <p className="text-sm text-gray-500">From Scrapers</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-                    <CheckCircle className="w-6 h-6 text-green-600" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-gray-900 dark:text-white">
-                      {pendingItems.filter(i => i.source?.type === "manual").length}
-                    </p>
-                    <p className="text-sm text-gray-500">Manual Submissions</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
-                    <XCircle className="w-6 h-6 text-amber-600" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-gray-900 dark:text-white">
-                      {pendingItems.filter(i => new Date(i.deadline) < new Date()).length}
-                    </p>
-                    <p className="text-sm text-gray-500">Expired Deadlines</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+          <dl className="mt-8 grid grid-cols-2 border-y border-rule md:grid-cols-4">
+            {stats.map((stat, index) => (
+              <div
+                key={stat.label}
+                className={cn(
+                  "py-4",
+                  index % 2 === 1 && "border-l border-rule pl-4",
+                  index >= 2 && "border-t border-rule md:border-t-0",
+                  "md:border-l md:pl-4",
+                  index === 0 && "md:border-l-0 md:pl-0"
+                )}
+              >
+                <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+                  {stat.label}
+                </dt>
+                <dd className="mt-1 font-serif text-3xl text-ink">{stat.value}</dd>
+              </div>
+            ))}
+          </dl>
 
-          {/* Pending Items */}
-          {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[1, 2, 3].map(i => (
-                <div key={i} className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 animate-pulse space-y-4">
-                  <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4" />
-                  <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-1/2" />
-                </div>
-              ))}
+          <section className="mt-10">
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 className="font-serif text-2xl text-ink">Awaiting review</h2>
+              <span className="text-[11px] text-muted">Newest submissions first</span>
             </div>
-          ) : pendingItems.length === 0 ? (
-            <Card>
-              <CardContent className="py-16 text-center">
-                <Shield className="w-16 h-16 mx-auto mb-4 text-gray-300 dark:text-gray-600" />
-                <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">No pending items</h3>
-                <p className="text-gray-600 dark:text-gray-400 mb-4">All caught up! No opportunities awaiting review.</p>
-                <Button onClick={handleTriggerIngestion} className="gap-2">
-                  <RefreshCw className="w-4 h-4" />
-                  Trigger Ingestion
+
+            {loading ? (
+              <div className="mt-4 border-t border-rule">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="border-b border-rule py-5">
+                    <div className="h-3 w-28 animate-pulse bg-surface-2" />
+                    <div className="mt-3 h-5 w-2/3 animate-pulse bg-surface-2" />
+                    <div className="mt-2 h-3 w-1/2 animate-pulse bg-surface-2" />
+                  </div>
+                ))}
+              </div>
+            ) : pendingItems.length === 0 ? (
+              <div className="mt-4 border border-rule bg-surface px-6 py-14 text-center">
+                <ShieldCheck className="mx-auto h-8 w-8 text-muted" aria-hidden="true" />
+                <h3 className="mt-3 font-serif text-2xl text-ink">Nothing is waiting.</h3>
+                <p className="mx-auto mt-2 max-w-md text-[13px] leading-6 text-muted">
+                  Every submitted listing has been reviewed. Run ingestion to check the monitored
+                  sources for new opportunities.
+                </p>
+                <Button onClick={handleTriggerIngestion} className="mt-5 gap-2">
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  Run ingestion
                 </Button>
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {pendingItems.map(item => (
-                <OpportunityCard
-                  key={item.id}
-                  opportunity={{
-                    ...item,
-                    savedStatus: null,
-                    deadlineStatus: getDeadlineStatus(item.deadline),
-                  }}
-                  showSaveButton={false}
-                  compact={false}
-                />
-              ))}
-            </div>
-          )}
+              </div>
+            ) : (
+              <ul className="mt-4 border-t border-rule">
+                {pendingItems.map((item) => {
+                  const deadline = toDate(item.deadline);
+                  const deadlineStatus = getDeadlineStatus(deadline);
+                  return (
+                    <li
+                      key={item.id}
+                      className="grid gap-5 border-b border-rule py-5 md:grid-cols-[1fr_auto] md:gap-8"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                          <Badge variant="type" value={item.type} />
+                          <span className="text-[10px] font-medium uppercase tracking-[0.1em] text-muted">
+                            {MODE_LABELS[item.mode] ?? item.mode}
+                          </span>
+                          <span className="text-rule-strong" aria-hidden="true">
+                            ·
+                          </span>
+                          <span className="text-[11px] text-muted">
+                            Deadline{" "}
+                            <span
+                              className={cn(
+                                deadlineStatus.variant === "destructive" ? "text-rust" : "text-ink-soft"
+                              )}
+                            >
+                              {formatDate(deadline)}
+                            </span>
+                          </span>
+                          {item.source && (
+                            <>
+                              <span className="text-rule-strong" aria-hidden="true">
+                                ·
+                              </span>
+                              <span className="text-[11px] text-muted">
+                                via {item.source.name}
+                              </span>
+                            </>
+                          )}
+                        </div>
 
-          {/* Custom Action Buttons for Admin */}
-          {!loading && pendingItems.length > 0 && (
-            <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {pendingItems.map(item => (
-                <div key={item.id} className="flex items-center gap-2 p-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-gray-900 dark:text-white truncate">{item.title}</p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">{item.organizer}</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      size="sm"
-                      onClick={() => handleApprove(item.id)}
-                      disabled={actionLoading === item.id}
-                      className="gap-1"
-                    >
-                      <CheckCircle className="w-4 h-4" />
-                      Approve
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => handleReject(item.id)}
-                      disabled={actionLoading === item.id}
-                      className="gap-1"
-                    >
-                      <XCircle className="w-4 h-4" />
-                      Reject
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+                        <h3 className="mt-2 font-serif text-xl leading-snug text-ink">
+                          {item.title}
+                        </h3>
+                        <p className="mt-1 text-[12px] text-muted">
+                          {item.organizer}
+                          {item.location ? ` · ${item.location}` : ""}
+                        </p>
+                        {item.description && (
+                          <p className="mt-2 line-clamp-2 max-w-2xl text-[13px] leading-6 text-ink-soft">
+                            {item.description}
+                          </p>
+                        )}
+                        <a
+                          href={item.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-2 inline-flex items-center gap-1.5 text-[12px] font-medium text-ink-soft transition-colors hover:text-moss"
+                        >
+                          Official page
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      </div>
+
+                      <div className="flex items-start gap-2 md:flex-col">
+                        <Button
+                          size="sm"
+                          onClick={() => handleApprove(item.id)}
+                          disabled={actionLoading === item.id}
+                          className="gap-1.5"
+                        >
+                          <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                          Approve
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => handleReject(item.id)}
+                          disabled={actionLoading === item.id}
+                          className="gap-1.5"
+                        >
+                          <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                          Reject
+                        </Button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
         </div>
       </main>
       <Footer />

@@ -33,10 +33,7 @@ interface TabsListProps {
 export function TabsList({ children, className }: TabsListProps) {
   return (
     <div
-      className={cn(
-        "inline-flex h-10 items-center justify-center rounded-md bg-gray-100 dark:bg-gray-800 p-1",
-        className
-      )}
+      className={cn("flex items-stretch gap-6 overflow-x-auto border-b border-rule", className)}
       role="tablist"
     >
       {children}
@@ -68,10 +65,10 @@ export function TabsTrigger({ value, children, className, disabled }: TabsTrigge
       disabled={disabled}
       onClick={() => !disabled && onValueChange(value)}
       className={cn(
-        "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+        "-mb-px inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-0.5 pb-2.5 pt-1 text-[13px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-moss disabled:pointer-events-none disabled:opacity-50",
         isActive
-          ? "bg-white dark:bg-gray-900 text-gray-900 dark:text-white shadow-sm"
-          : "text-gray-700 dark:text-gray-200 hover:text-gray-900 dark:hover:text-white",
+          ? "border-moss text-ink"
+          : "border-transparent text-muted hover:text-ink",
         className
       )}
     >
@@ -100,7 +97,7 @@ export function TabsContent({ value, children, className }: TabsContentProps) {
       role="tabpanel"
       id={`tabs-content-${value}`}
       aria-labelledby={`tabs-trigger-${value}`}
-      className={cn("mt-2 ring-offset-background focus:outline-none", className)}
+      className={cn("mt-6 focus:outline-none", className)}
     >
       {children}
     </div>

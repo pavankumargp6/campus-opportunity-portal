@@ -3,23 +3,47 @@
 import { useState, useEffect } from "react";
 import { Navbar } from "@/components/common/Navbar";
 import { Footer } from "@/components/common/Footer";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
-import { getServerUser } from "@/lib/auth-server";
-import { BarChart3, TrendingUp, Users, Eye, Bookmark, Award, Calendar, Filter, Download } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { formatDate, toDate } from "@/lib/utils";
+
+type TypeCount = { type: string; count: number };
+type StatusCount = { status: string; count: number };
+type TagCount = { tag: string; count: number };
+type ActivityItem = {
+  id: string;
+  title: string;
+  type: string;
+  status: string;
+  viewsCount: number;
+  savesCount: number;
+  createdAt: string;
+};
+
+type Analytics = {
+  totalOpportunities?: number;
+  totalUsers?: number;
+  totalSaves?: number;
+  byType?: TypeCount[];
+  byStatus?: StatusCount[];
+  topTags?: TagCount[];
+  recentActivity?: ActivityItem[];
+};
+
+const STATUS_BAR: Record<string, string> = {
+  approved: "bg-moss",
+  pending: "bg-gold",
+  rejected: "bg-rust",
+};
 
 export default function AdminAnalyticsPage() {
   const [user, setUser] = useState<{ id: string; name: string; email: string; role: string } | null>(null);
-  const [analytics, setAnalytics] = useState<any>(null);
+  const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Fetch user
   useEffect(() => {
     fetch("/api/auth/me")
-      .then(res => res.json())
-      .then(data => {
+      .then((res) => res.json())
+      .then((data) => {
         if (data.user?.role !== "ADMIN") {
           window.location.href = "/";
         } else {
@@ -28,52 +52,51 @@ export default function AdminAnalyticsPage() {
       });
   }, []);
 
-  // Fetch analytics
   useEffect(() => {
     fetch("/api/admin?action=analytics")
-      .then(res => res.json())
-      .then(data => {
+      .then((res) => res.json())
+      .then((data) => {
         setAnalytics(data);
         setLoading(false);
       })
       .catch(() => setLoading(false));
   }, []);
 
-  const handleExport = async () => {
-    try {
-      const res = await fetch("/api/admin/export");
-      const blob = await res.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `analytics-${new Date().toISOString().split("T")[0]}.csv`;
-      a.click();
-    } catch (error) {
-      console.error("Export failed:", error);
-    }
-  };
-
   if (!user || user.role !== "ADMIN") return null;
+
+  const total = analytics?.totalOpportunities || 0;
+  const addedThisMonth =
+    analytics?.recentActivity?.filter(
+      (a) => new Date(a.createdAt) > new Date(Date.now() - 30 * 86400000)
+    ).length || 0;
+
+  const metrics = [
+    { label: "Total listings", value: analytics?.totalOpportunities || 0 },
+    { label: "Student accounts", value: analytics?.totalUsers || 0 },
+    { label: "Saves", value: analytics?.totalSaves || 0 },
+    { label: "Added this month", value: addedThisMonth },
+  ];
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-gray-900">
+      <div className="flex min-h-screen flex-col">
         <Navbar user={user} />
         <main className="flex-1">
-          <div className="container-main py-8">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-              {[1, 2, 3, 4].map(i => (
-                <Card key={i} className="animate-pulse">
-                  <CardContent className="p-6">
-                    <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/4 mb-2" />
-                    <div className="h-12 bg-gray-200 dark:bg-gray-700 rounded w-1/2" />
-                  </CardContent>
-                </Card>
+          <div className="container-main py-10 lg:py-14">
+            <div className="h-3 w-24 animate-pulse bg-surface-2" />
+            <div className="mt-3 h-10 w-64 animate-pulse bg-surface-2" />
+            <div className="mt-8 grid grid-cols-2 border-y border-rule md:grid-cols-4">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="py-4 md:border-l md:border-rule md:pl-4">
+                  <div className="h-3 w-20 animate-pulse bg-surface-2" />
+                  <div className="mt-2 h-8 w-16 animate-pulse bg-surface-2" />
+                </div>
               ))}
             </div>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Card className="animate-pulse"><CardContent className="p-6 h-80"><div className="h-full bg-gray-200 dark:bg-gray-700 rounded" /></CardContent></Card>
-              <Card className="animate-pulse"><CardContent className="p-6 h-80"><div className="h-full bg-gray-200 dark:bg-gray-700 rounded" /></CardContent></Card>
+            <div className="mt-10 grid gap-10 lg:grid-cols-2">
+              {[1, 2].map((i) => (
+                <div key={i} className="h-64 animate-pulse bg-surface-2/60" />
+              ))}
             </div>
           </div>
         </main>
@@ -83,178 +106,155 @@ export default function AdminAnalyticsPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-gray-900">
+    <div className="flex min-h-screen flex-col">
       <Navbar user={user} />
       <main className="flex-1">
-        <div className="container-main py-8">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
-                <BarChart3 className="w-8 h-8 text-primary-600" />
-                Analytics Dashboard
-              </h1>
-              <p className="text-gray-600 dark:text-gray-400 mt-1">Platform insights and opportunity metrics</p>
-            </div>
-            <Button variant="secondary" onClick={handleExport} className="gap-2">
-              <Download className="w-4 h-4" />
-              Export CSV
-            </Button>
-          </div>
+        <div className="container-main py-10 lg:py-14">
+          <header className="border-b border-rule pb-8">
+            <p className="eyebrow">Staff · Analytics</p>
+            <h1 className="display mt-2 text-4xl text-ink sm:text-5xl">Analytics</h1>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
+              What the register contains and how students are using it. Figures are read directly
+              from the live database.
+            </p>
+          </header>
 
-          {/* Key Metrics */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <MetricCard
-              icon={Eye}
-              label="Total Opportunities"
-              value={analytics?.totalOpportunities || 0}
-              iconColor="text-blue-600 bg-blue-100"
-            />
-            <MetricCard
-              icon={Users}
-              label="Total Users"
-              value={analytics?.totalUsers || 0}
-              iconColor="text-green-600 bg-green-100"
-            />
-            <MetricCard
-              icon={Bookmark}
-              label="Total Saves"
-              value={analytics?.totalSaves || 0}
-              iconColor="text-purple-600 bg-purple-100"
-            />
-            <MetricCard
-              icon={Award}
-              label="Opportunities This Month"
-              value={analytics?.recentActivity?.filter((a: any) => new Date(a.createdAt) > new Date(Date.now() - 30 * 86400000)).length || 0}
-              iconColor="text-amber-600 bg-amber-100"
-            />
-          </div>
+          <dl className="mt-8 grid grid-cols-2 border-y border-rule md:grid-cols-4">
+            {metrics.map((metric, index) => (
+              <div
+                key={metric.label}
+                className={
+                  "py-4 " +
+                  (index % 2 === 1 ? "border-l border-rule pl-4 " : "") +
+                  (index >= 2 ? "border-t border-rule md:border-t-0 " : "") +
+                  (index > 0 ? "md:border-l md:border-rule md:pl-4 " : "")
+                }
+              >
+                <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+                  {metric.label}
+                </dt>
+                <dd className="mt-1 font-serif text-3xl text-ink">
+                  {metric.value.toLocaleString()}
+                </dd>
+              </div>
+            ))}
+          </dl>
 
-          {/* Charts */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">Opportunities by Type</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {analytics?.byType?.map((item: any) => (
-                    <div key={item.type} className="space-y-1">
-                      <div className="flex justify-between text-sm">
-                        <span className="font-medium">{item.type}</span>
-                        <span className="text-gray-500">{item._count}</span>
+          <div className="mt-10 grid gap-10 lg:grid-cols-2">
+            <section>
+              <h2 className="font-serif text-2xl text-ink">Listings by type</h2>
+              <p className="mt-1 text-[12px] text-muted">Across every status, including archived.</p>
+              <div className="mt-4 border-t border-rule">
+                {analytics?.byType?.length ? (
+                  analytics.byType.map((item) => (
+                    <div key={item.type} className="border-b border-rule py-3">
+                      <div className="flex items-baseline justify-between gap-4">
+                        <span className="text-[13px] text-ink-soft">{item.type}</span>
+                        <span className="font-mono text-[11px] text-muted">{item.count}</span>
                       </div>
-                      <div className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                      <div className="mt-2 h-1 bg-surface-2">
                         <div
-                          className="h-full bg-primary-600 rounded-full transition-all"
-                          style={{ width: `${analytics.totalOpportunities ? (item._count / analytics.totalOpportunities) * 100 : 0}%` }}
+                          className="h-full bg-moss"
+                          style={{ width: `${total ? (item.count / total) * 100 : 0}%` }}
                         />
                       </div>
                     </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+                  ))
+                ) : (
+                  <p className="border-b border-rule py-6 text-[13px] text-muted">
+                    No listing data yet.
+                  </p>
+                )}
+              </div>
+            </section>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">Opportunities by Status</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {analytics?.byStatus?.map((item: any) => (
-                    <div key={item.status} className="space-y-1">
-                      <div className="flex justify-between text-sm">
-                        <span className="font-medium capitalize">{item.status}</span>
-                        <span className="text-gray-500">{item._count}</span>
+            <section>
+              <h2 className="font-serif text-2xl text-ink">Listings by status</h2>
+              <p className="mt-1 text-[12px] text-muted">
+                Pending items are waiting in the review queue.
+              </p>
+              <div className="mt-4 border-t border-rule">
+                {analytics?.byStatus?.length ? (
+                  analytics.byStatus.map((item) => (
+                    <div key={item.status} className="border-b border-rule py-3">
+                      <div className="flex items-baseline justify-between gap-4">
+                        <span className="text-[13px] capitalize text-ink-soft">{item.status}</span>
+                        <span className="font-mono text-[11px] text-muted">{item.count}</span>
                       </div>
-                      <div className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                      <div className="mt-2 h-1 bg-surface-2">
                         <div
-                          className={cn(
-                            "h-full rounded-full transition-all",
-                            item.status === "approved" && "bg-green-600",
-                            item.status === "pending" && "bg-yellow-600",
-                            item.status === "rejected" && "bg-red-600"
-                          )}
-                          style={{ width: `${analytics.totalOpportunities ? (item._count / analytics.totalOpportunities) * 100 : 0}%` }}
+                          className={"h-full " + (STATUS_BAR[item.status] || "bg-rule-strong")}
+                          style={{ width: `${total ? (item.count / total) * 100 : 0}%` }}
                         />
                       </div>
                     </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+                  ))
+                ) : (
+                  <p className="border-b border-rule py-6 text-[13px] text-muted">
+                    No status data yet.
+                  </p>
+                )}
+              </div>
+            </section>
           </div>
 
-          {/* Top Tags & Recent Activity */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">Top Domain Tags</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex flex-wrap gap-2">
-                  {analytics?.topTags?.slice(0, 15).map((item: any) => (
-                    <Badge key={item.tag} variant="tag" value={item.tag} className="px-3 py-1.5 gap-1">
+          <div className="mt-10 grid gap-10 lg:grid-cols-2">
+            <section>
+              <h2 className="font-serif text-2xl text-ink">Top domains</h2>
+              <p className="mt-1 text-[12px] text-muted">Most common tags across all listings.</p>
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {analytics?.topTags?.length ? (
+                  analytics.topTags.slice(0, 15).map((item) => (
+                    <Badge key={item.tag} variant="tag" value={item.tag} className="gap-1.5">
                       {item.tag}
-                      <span className="bg-white/20 dark:bg-black/20 px-2 py-0.5 rounded text-xs">{item.count}</span>
+                      <span className="text-muted">{item.count}</span>
                     </Badge>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+                  ))
+                ) : (
+                  <p className="text-[13px] text-muted">No tags recorded yet.</p>
+                )}
+              </div>
+            </section>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">Recent Activity</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3 max-h-96 overflow-y-auto">
-                  {analytics?.recentActivity?.slice(0, 10).map((item: any) => (
-                    <div key={item.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <Badge variant="type" value={item.type} className="text-xs" />
-                        <div className="min-w-0">
-                          <p className="font-medium text-sm truncate">{item.title}</p>
-                          <p className="text-xs text-gray-500">{item.type} • {item.status}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3 text-xs text-gray-500">
+            <section>
+              <h2 className="font-serif text-2xl text-ink">Recent activity</h2>
+              <p className="mt-1 text-[12px] text-muted">The ten most recently added listings.</p>
+              <ul className="mt-4 border-t border-rule">
+                {analytics?.recentActivity?.slice(0, 10).map((item) => (
+                  <li
+                    key={item.id}
+                    className="grid grid-cols-[1fr_auto] items-baseline gap-4 border-b border-rule py-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-[13px] font-medium text-ink">{item.title}</p>
+                      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-muted">
+                        <span>{item.type}</span>
+                        <span className="text-rule-strong" aria-hidden="true">
+                          ·
+                        </span>
                         <span>{item.viewsCount} views</span>
+                        <span className="text-rule-strong" aria-hidden="true">
+                          ·
+                        </span>
                         <span>{item.savesCount} saves</span>
-                        <span>{new Date(item.createdAt).toLocaleDateString()}</span>
-                      </div>
+                      </p>
                     </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="status" value={item.status} className="capitalize">
+                        {item.status}
+                      </Badge>
+                      <span className="text-[11px] text-muted">
+                        {formatDate(toDate(item.createdAt), "d MMM")}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
           </div>
         </div>
       </main>
       <Footer />
     </div>
-  );
-}
-
-function MetricCard({ icon: Icon, label, value, iconColor }: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  value: number;
-  iconColor: string;
-}) {
-  return (
-    <Card>
-      <CardContent className="p-6">
-        <div className="flex items-center gap-4">
-          <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center", iconColor)}>
-            <Icon className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-2xl font-bold text-gray-900 dark:text-white">{value.toLocaleString()}</p>
-            <p className="text-sm text-gray-500">{label}</p>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
   );
 }

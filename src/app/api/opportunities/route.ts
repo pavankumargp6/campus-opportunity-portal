@@ -50,14 +50,18 @@ export async function GET(request: NextRequest) {
     const where: Record<string, unknown> = {
       status: "approved",
     };
+    const andConditions: Record<string, unknown>[] = [];
 
     if (type && OPPORTUNITY_TYPES.includes(type)) {
       where.type = type;
     }
 
     if (tags.length > 0) {
-      // JSON array contains any of the tags
-      where.tags = { hasSome: tags };
+      // Tags are stored as a JSON string array; match the quoted token so
+      // partial names (e.g. "Web" vs "Web Dev") do not collide.
+      andConditions.push({
+        OR: tags.map((tag) => ({ tags: { contains: `"${tag}"` } })),
+      });
     }
 
     if (mode) {
@@ -65,7 +69,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (location) {
-      where.location = { contains: location, mode: "insensitive" };
+      where.location = { contains: location };
     }
 
     if (cost) {
@@ -73,15 +77,21 @@ export async function GET(request: NextRequest) {
     }
 
     if (eligibility) {
-      where.eligibility = { contains: eligibility, mode: "insensitive" };
+      where.eligibility = { contains: eligibility };
     }
 
     if (search) {
-      where.OR = [
-        { title: { contains: search, mode: "insensitive" } },
-        { description: { contains: search, mode: "insensitive" } },
-        { organizer: { contains: search, mode: "insensitive" } },
-      ];
+      andConditions.push({
+        OR: [
+          { title: { contains: search } },
+          { description: { contains: search } },
+          { organizer: { contains: search } },
+        ],
+      });
+    }
+
+    if (andConditions.length > 0) {
+      where.AND = andConditions;
     }
 
     if (closingSoon) {

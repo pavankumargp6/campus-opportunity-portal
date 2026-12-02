@@ -1,77 +1,90 @@
-"use client";
+import Link from "next/link";
+import { db } from "@/lib/db";
+import { ArrowUpRight } from "lucide-react";
 
-import { Card, CardContent } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { Award, Code, Briefcase, GraduationCap, BookOpen, Calendar, CheckCircle } from "lucide-react";
-
-const opportunityTypes = [
-  { icon: Award, label: "Hackathons", count: "15+", color: "text-purple-600 bg-purple-100", description: "Build innovative projects in 24-48 hours. Win prizes, network, and showcase skills." },
-  { icon: Code, label: "Coding Contests", count: "8+", color: "text-blue-600 bg-blue-100", description: "Algorithmic challenges from Codeforces, LeetCode, ICPC, and company-hosted contests." },
-  { icon: Briefcase, label: "Internships", count: "25+", color: "text-green-600 bg-green-100", description: "Summer, fall, and year-round internships at top tech companies and startups." },
-  { icon: GraduationCap, label: "Workshops", count: "12+", color: "text-orange-600 bg-orange-100", description: "Hands-on bootcamps on AI, Web Dev, Cloud, Security, and emerging technologies." },
-  { icon: BookOpen, label: "Scholarships", count: "6+", color: "text-amber-600 bg-amber-100", description: "Merit and need-based scholarships, travel grants, and fellowship programs." },
-  { icon: Calendar, label: "Tech Events", count: "10+", color: "text-indigo-600 bg-indigo-100", description: "Conferences, summits, meetups, and student-focused tech gatherings worldwide." },
+const CATEGORY_ROWS = [
+  {
+    type: "Hackathon",
+    label: "Hackathons",
+    description: "Build weekends and multi-day competitions, online and on campus.",
+  },
+  {
+    type: "Coding Contest",
+    label: "Coding contests",
+    description: "Rated rounds, ICPC-style contests, and company-hosted challenges.",
+  },
+  {
+    type: "Internship",
+    label: "Internships",
+    description: "Summer, semester, and year-round roles with published stipends.",
+  },
+  {
+    type: "Workshop",
+    label: "Workshops",
+    description: "Short, hands-on sessions run by faculty, clubs, and industry.",
+  },
+  {
+    type: "Scholarship",
+    label: "Scholarships",
+    description: "Merit, need-based, and travel grants with open application windows.",
+  },
+  {
+    type: "Technical Event/Conference",
+    label: "Conferences & events",
+    description: "Conferences, summits, and meetups open to student attendees.",
+  },
 ];
 
-const stats = [
-  { value: "50+", label: "Active Sources" },
-  { value: "10k+", label: "Student Users" },
-  { value: "500+", label: "Opportunities/Month" },
-  { value: "95%", label: "Recommendation Accuracy" },
-];
+export async function FeatureGrid() {
+  const counts = await db.opportunity.groupBy({
+    by: ["type"],
+    where: { status: "approved", deadline: { gte: new Date() } },
+    _count: { _all: true },
+  });
 
-export function FeatureGrid() {
+  const countByType = new Map(counts.map((row) => [row.type, row._count._all]));
+
   return (
-    <section className="py-20 bg-white dark:bg-gray-900">
-      <div className="container-main">
-        <div className="text-center mb-16">
-          <h2 className="section-title text-gray-900 dark:text-white mb-4">Explore by Category</h2>
-          <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            Every opportunity is automatically categorized by type, domain tags, mode, eligibility, and deadline.
-            Filter and search to find exactly what matches your profile.
+    <section className="border-b border-rule">
+      <div className="container-main grid gap-10 py-16 min-[900px]:grid-cols-[0.8fr_1.4fr] min-[900px]:gap-16 lg:py-20">
+        <div className="self-start min-[900px]:sticky min-[900px]:top-28">
+          <p className="eyebrow">Index</p>
+          <h2 className="section-title mt-3 text-ink">Browse by what you are looking for.</h2>
+          <p className="mt-4 max-w-sm text-sm leading-6 text-muted">
+            Every listing is classified by type, domain, mode, eligibility, and deadline. The counts
+            below are live — not estimates.
           </p>
+          <Link
+            href="/browse"
+            className="mt-5 inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-soft underline decoration-rule-strong underline-offset-4 transition-colors hover:text-moss hover:decoration-moss"
+          >
+            Open the full register
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
         </div>
 
-        {/* Stats Bar */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-16">
-          {stats.map((stat, i) => (
-            <div key={i} className="text-center p-6 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-gray-200 dark:border-gray-700">
-              <div className="text-3xl sm:text-4xl font-bold text-primary-600 dark:text-primary-400 mb-1">{stat.value}</div>
-              <div className="text-gray-600 dark:text-gray-400">{stat.label}</div>
-            </div>
-          ))}
-        </div>
-
-        {/* Opportunity Types Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {opportunityTypes.map((type, index) => (
-            <Card key={type.label} className="card-hover h-full">
-              <CardContent className="p-6">
-                <div className="flex items-start gap-4">
-                  <div className={`flex-shrink-0 w-14 h-14 rounded-xl ${type.color} dark:bg-opacity-30 flex items-center justify-center`}>
-                    <type.icon className="w-7 h-7" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{type.label}</h3>
-                      <Badge variant="default" className="text-xs">{type.count} active</Badge>
-                    </div>
-                    <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">{type.description}</p>
-                    <div className="mt-4 flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-                      <CheckCircle className="w-3.5 h-3.5 text-green-500" />
-                      Auto-categorized
-                      <span className="mx-1">•</span>
-                      <CheckCircle className="w-3.5 h-3.5 text-green-500" />
-                      Deadline tracking
-                      <span className="mx-1">•</span>
-                      <CheckCircle className="w-3.5 h-3.5 text-green-500" />
-                      Calendar export
-                    </div>
-                  </div>
+        <div>
+          {CATEGORY_ROWS.map((row) => {
+            const count = countByType.get(row.type) ?? 0;
+            return (
+              <Link
+                key={row.type}
+                href={`/browse?type=${encodeURIComponent(row.type)}`}
+                className="group grid grid-cols-[1fr_auto] items-baseline gap-5 border-t border-rule py-5 transition-colors last:border-b hover:bg-surface-2/50"
+              >
+                <div className="min-w-0 pl-1">
+                  <h3 className="font-serif text-[1.35rem] leading-snug text-ink transition-colors group-hover:text-moss">
+                    {row.label}
+                  </h3>
+                  <p className="mt-1 text-[13px] leading-5 text-muted">{row.description}</p>
                 </div>
-              </CardContent>
-            </Card>
-          ))}
+                <div className="flex items-baseline gap-1.5 pr-1 text-right">
+                  <span className="font-serif text-2xl text-ink">{count}</span>
+                  <span className="text-[11px] uppercase tracking-[0.1em] text-muted">open</span>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </div>
     </section>

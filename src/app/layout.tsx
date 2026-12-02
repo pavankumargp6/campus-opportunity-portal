@@ -6,13 +6,23 @@ import { Providers } from "./providers";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "Campus Opportunity Portal | Discover Hackathons, Internships & More",
-  description: "One platform to discover, filter, track, and get reminded about hackathons, coding contests, internships, workshops, scholarships, and technical events.",
-  keywords: ["hackathon", "internship", "coding contest", "workshop", "scholarship", "student opportunities", "tech events"],
-  authors: [{ name: "Campus Opportunity Portal" }],
+  title: "Campus Opportunities · Office of Student Affairs",
+  description:
+    "The campus register of hackathons, internships, coding contests, workshops, scholarships, and technical events — reviewed by the Office of Student Affairs.",
+  keywords: [
+    "hackathon",
+    "internship",
+    "coding contest",
+    "workshop",
+    "scholarship",
+    "student opportunities",
+    "campus events",
+  ],
+  authors: [{ name: "Office of Student Affairs" }],
   openGraph: {
-    title: "Campus Opportunity Portal",
-    description: "Discover hackathons, internships, coding contests, workshops, and scholarships in one place.",
+    title: "Campus Opportunities",
+    description:
+      "One register for hackathons, internships, contests, workshops, and scholarships.",
     type: "website",
   },
 };
@@ -24,7 +34,13 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${inter.variable} font-sans antialiased`}>
+      <body className={`${inter.variable} bg-paper text-ink font-sans antialiased`}>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var t=localStorage.getItem('theme');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark')}}catch(e){}",
+          }}
+        />
         <Providers>{children}</Providers>
       </body>
     </html>

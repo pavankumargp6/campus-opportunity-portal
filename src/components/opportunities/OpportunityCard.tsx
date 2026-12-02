@@ -1,11 +1,10 @@
 "use client";
 
-import { Card, CardContent, CardFooter } from "@/components/ui/Card";
+import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { getDeadlineStatus, generateGoogleCalendarUrl, formatDate, relativeTime, cn } from "@/lib/utils";
-import { Bookmark, Calendar, ExternalLink, Clock, MapPin, Tag, Award, Users } from "lucide-react";
-import { useState } from "react";
+import { getDeadlineStatus, generateGoogleCalendarUrl, formatDate, cn, toDate } from "@/lib/utils";
+import { Bookmark, Calendar, ExternalLink, X } from "lucide-react";
+import { useEffect, useState } from "react";
 
 export interface OpportunityCardProps {
   opportunity: {
@@ -20,14 +19,14 @@ export interface OpportunityCardProps {
     eligibility: string | null;
     cost: string;
     prizeOrStipend: string | null;
-    deadline: Date | null;
-    startDate: Date | null;
-    endDate: Date | null;
+    deadline: Date | string | null;
+    startDate: Date | string | null;
+    endDate: Date | string | null;
     url: string;
     source?: { id: string; name: string } | null;
     viewsCount: number;
     savesCount: number;
-    createdAt: Date;
+    createdAt: Date | string;
     savedStatus?: string | null;
     deadlineStatus: { label: string; variant: string };
     explanation?: string;
@@ -37,6 +36,12 @@ export interface OpportunityCardProps {
   showSaveButton?: boolean;
   compact?: boolean;
 }
+
+const MODE_LABELS: Record<string, string> = {
+  online: "Online",
+  offline: "On campus",
+  hybrid: "Hybrid",
+};
 
 export function OpportunityCard({
   opportunity,
@@ -48,7 +53,11 @@ export function OpportunityCard({
   const [isSaving, setIsSaving] = useState(false);
   const [showCalendarOptions, setShowCalendarOptions] = useState(false);
 
-  const deadlineStatus = getDeadlineStatus(opportunity.deadline);
+  const deadline = toDate(opportunity.deadline);
+  const deadlineStatus = getDeadlineStatus(deadline);
+  const isUrgent = deadlineStatus.variant === "destructive";
+  const modeLabel = MODE_LABELS[opportunity.mode] ?? opportunity.mode;
+
   const googleCalUrl = generateGoogleCalendarUrl({
     title: opportunity.title,
     description: opportunity.description,
@@ -57,6 +66,15 @@ export function OpportunityCard({
     location: opportunity.location,
     url: opportunity.url,
   });
+
+  useEffect(() => {
+    if (!showCalendarOptions) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setShowCalendarOptions(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [showCalendarOptions]);
 
   const handleSave = async (status: string) => {
     if (!onSave) return;
@@ -80,220 +98,252 @@ export function OpportunityCard({
 
   if (compact) {
     return (
-      <div className="flex items-start gap-4 p-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 hover:shadow-md transition-shadow">
-        <div className="flex-shrink-0 w-12 h-12 rounded-lg bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
-          <Award className="w-6 h-6 text-primary-600 dark:text-primary-400" />
+      <div className="flex items-start justify-between gap-4 border-b border-rule py-4 last:border-b-0">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-semibold uppercase tracking-[0.12em]">
+            <span className="text-rust">{opportunity.type}</span>
+            <span className="text-rule-strong">/</span>
+            <span className="text-muted">{formatDate(deadline, "d MMM")}</span>
+          </div>
+          <Link
+            href={`/opportunities/${opportunity.id}`}
+            className="mt-1 block font-serif text-[17px] leading-snug text-ink decoration-rule-strong underline-offset-4 hover:underline"
+          >
+            {opportunity.title}
+          </Link>
+          <p className="mt-1 truncate text-[12px] text-muted">
+            {opportunity.organizer}
+            <span className="px-1.5 text-rule-strong">·</span>
+            {modeLabel}
+          </p>
         </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="font-semibold text-gray-900 dark:text-gray-100 truncate pr-2">{opportunity.title}</h3>
-            <Badge variant="type" value={opportunity.type} />
-          </div>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1 line-clamp-2">{opportunity.description}</p>
-          <div className="flex flex-wrap items-center gap-2 mt-3">
-            {opportunity.tags.slice(0, 3).map(tag => (
-              <Badge key={tag} variant="tag" value={tag}>{tag}</Badge>
-            ))}
-            {opportunity.tags.length > 3 && (
-              <Badge variant="default">+{opportunity.tags.length - 3} more</Badge>
-            )}
-          </div>
-          <div className="flex items-center gap-4 mt-3 text-xs text-gray-500 dark:text-gray-400">
-            <span className="flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5" />
-              {deadlineStatus.label}
-            </span>
-            {opportunity.location && (
-              <span className="flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5" />
-                {opportunity.location}
-              </span>
-            )}
-            <Badge variant="mode" value={opportunity.mode} />
-          </div>
-        </div>
+        <span className={cn("shrink-0 pt-1 text-[11px]", isUrgent ? "text-rust" : "text-muted")}>
+          {deadlineStatus.label}
+        </span>
       </div>
     );
   }
 
   return (
-    <Card className="card-hover overflow-hidden h-full flex flex-col">
-      <div className="p-5">
-        <div className="flex items-start justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2 flex-wrap">
+    <article className="group flex h-full flex-col border border-rule bg-surface transition-colors hover:border-rule-strong">
+      <div className="flex flex-1 flex-col p-5 sm:p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
             <Badge variant="type" value={opportunity.type} />
-            <Badge variant="cost" value={opportunity.cost} />
-          </div>
-          {opportunity.explanation && (
-            <span className="flex items-center gap-1 text-xs text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/20 px-2 py-1 rounded-full">
-              <span>✨</span> Why recommended: {opportunity.explanation}
+            <span className="text-[10px] font-medium uppercase tracking-[0.1em] text-muted">
+              {modeLabel}
             </span>
-          )}
-        </div>
-
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2 line-clamp-2">
-          {opportunity.title}
-        </h3>
-
-        <p className="text-gray-600 dark:text-gray-400 text-sm mb-4 line-clamp-3">
-          {opportunity.description}
-        </p>
-
-        <div className="flex flex-wrap items-center gap-2 mb-4">
-          {opportunity.tags.slice(0, 5).map(tag => (
-            <Badge key={tag} variant="tag" value={tag}>{tag}</Badge>
-          ))}
-          {opportunity.tags.length > 5 && (
-            <Badge variant="default">+{opportunity.tags.length - 5} more</Badge>
-          )}
-        </div>
-
-        <div className="space-y-2 text-sm text-gray-500 dark:text-gray-400">
-          <div className="flex items-center gap-2">
-            <Users className="w-4 h-4 flex-shrink-0" />
-            <span>{opportunity.organizer}</span>
-          </div>
-          {opportunity.eligibility && (
-            <div className="flex items-center gap-2">
-              <Badge className="w-4 h-4 flex-shrink-0" variant="default">🎓</Badge>
-              <span className="truncate">{opportunity.eligibility}</span>
-            </div>
-          )}
-          <div className="flex items-center gap-2">
-            <MapPin className="w-4 h-4 flex-shrink-0" />
-            <span>
-              <Badge variant="mode" value={opportunity.mode} className="mr-2" />
-              {opportunity.location || "Online"}
-            </span>
-          </div>
-          {opportunity.prizeOrStipend && (
-            <div className="flex items-center gap-2">
-              <Award className="w-4 h-4 flex-shrink-0 text-amber-500" />
-              <span className="font-medium text-amber-700 dark:text-amber-300">{opportunity.prizeOrStipend}</span>
-            </div>
-          )}
-          <div className="flex items-center gap-2 pt-2 border-t border-gray-100 dark:border-gray-700">
-            <Clock className="w-4 h-4 flex-shrink-0" />
-            <Badge variant="status" value={deadlineStatus.variant === "destructive" ? "pending" : "approved"} className="mr-2">
-              {deadlineStatus.label}
-            </Badge>
-            {opportunity.deadline && (
-              <span className="text-xs">Deadline: {formatDate(opportunity.deadline)}</span>
+            {opportunity.cost === "free" && (
+              <>
+                <span className="text-rule-strong" aria-hidden="true">·</span>
+                <span className="text-[10px] font-medium uppercase tracking-[0.1em] text-muted">
+                  Free
+                </span>
+              </>
             )}
           </div>
+
+          {showSaveButton && (
+            <button
+              type="button"
+              onClick={() =>
+                opportunity.savedStatus
+                  ? handleRemove()
+                  : handleSave("saved")
+              }
+              disabled={isSaving}
+              aria-label={opportunity.savedStatus ? "Remove from saved" : "Save opportunity"}
+              aria-pressed={Boolean(opportunity.savedStatus)}
+              className={cn(
+                "shrink-0 border p-1.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-moss",
+                opportunity.savedStatus
+                  ? "border-moss bg-moss-soft text-moss"
+                  : "border-transparent text-muted hover:border-rule hover:text-ink"
+              )}
+            >
+              <Bookmark
+                className="h-4 w-4"
+                fill={opportunity.savedStatus ? "currentColor" : "none"}
+                aria-hidden="true"
+              />
+            </button>
+          )}
+        </div>
+
+        <h3 className="mt-3 font-serif text-[1.35rem] leading-[1.25] text-ink">
+          <Link
+            href={`/opportunities/${opportunity.id}`}
+            className="decoration-rule-strong underline-offset-4 group-hover:underline"
+          >
+            {opportunity.title}
+          </Link>
+        </h3>
+
+        {opportunity.description && (
+          <p className="mt-2 line-clamp-2 text-[13px] leading-6 text-muted">
+            {opportunity.description}
+          </p>
+        )}
+
+        {opportunity.explanation && (
+          <p className="mt-3 border-l-2 border-moss pl-3 text-[12px] leading-5 text-ink-soft">
+            <span className="font-medium text-ink">Why it&apos;s here:</span> {opportunity.explanation}
+          </p>
+        )}
+
+        <dl className="mt-5 grid grid-cols-2 gap-x-5 gap-y-3 border-t border-rule pt-4 text-[12px]">
+          <div className="min-w-0">
+            <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
+              Deadline
+            </dt>
+            <dd className={cn("mt-0.5 truncate", isUrgent ? "text-rust" : "text-ink-soft")}>
+              {formatDate(deadline)}
+            </dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
+              Where
+            </dt>
+            <dd className="mt-0.5 truncate text-ink-soft">
+              {modeLabel}
+              {opportunity.location ? ` · ${opportunity.location}` : ""}
+            </dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
+              Organiser
+            </dt>
+            <dd className="mt-0.5 truncate text-ink-soft">{opportunity.organizer}</dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
+              {opportunity.prizeOrStipend ? "Prize / stipend" : "Eligibility"}
+            </dt>
+            <dd className="mt-0.5 truncate text-ink-soft">
+              {opportunity.prizeOrStipend || opportunity.eligibility || "Open to students"}
+            </dd>
+          </div>
+        </dl>
+
+        {opportunity.tags.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-1.5">
+            {opportunity.tags.slice(0, 4).map((tag) => (
+              <Badge key={tag} variant="tag" value={tag}>
+                {tag}
+              </Badge>
+            ))}
+            {opportunity.tags.length > 4 && (
+              <span className="self-center text-[11px] text-muted">
+                +{opportunity.tags.length - 4} more
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-center justify-between gap-3 border-t border-rule px-5 py-3">
+        <a
+          href={opportunity.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 text-[12px] font-medium text-ink-soft transition-colors hover:text-moss"
+        >
+          Official page
+          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+        </a>
+
+        <div className="flex items-center gap-2.5">
+          {opportunity.savedStatus && (
+            <Badge variant="status" value={opportunity.savedStatus}>
+              {opportunity.savedStatus.charAt(0).toUpperCase() + opportunity.savedStatus.slice(1)}
+            </Badge>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowCalendarOptions(true)}
+            className="inline-flex items-center gap-1.5 text-[12px] font-medium text-ink-soft transition-colors hover:text-moss"
+          >
+            <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+            Calendar
+          </button>
+          <span className="text-rule-strong" aria-hidden="true">/</span>
+          <Link
+            href={`/opportunities/${opportunity.id}`}
+            className="text-[12px] font-medium text-ink transition-colors hover:text-moss"
+          >
+            Details
+          </Link>
         </div>
       </div>
 
-      <CardFooter className="flex flex-wrap items-center gap-2 p-5 pt-0 border-t border-gray-100 dark:border-gray-700">
-        <Button
-          variant="primary"
-          size="sm"
-          className="flex-1 sm:flex-initial"
-          onClick={() => window.open(opportunity.url, "_blank", "noopener,noreferrer")}
-        >
-          <ExternalLink className="w-4 h-4 mr-2" />
-          View Details
-        </Button>
-
-        {showSaveButton && (
-          <>
-            {opportunity.savedStatus ? (
-              <div className="flex items-center gap-2 flex-1 sm:flex-initial">
-                <Badge variant="status" value={opportunity.savedStatus} className="flex-1 text-center py-2">
-                  {opportunity.savedStatus.charAt(0).toUpperCase() + opportunity.savedStatus.slice(1)}
-                </Badge>
-                {opportunity.savedStatus !== "dismissed" && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleRemove}
-                    disabled={isSaving}
-                    className="text-red-600 hover:text-red-700"
-                    aria-label="Remove from saved"
-                  >
-                    <Bookmark className="w-4 h-4" />
-                  </Button>
-                )}
-              </div>
-            ) : (
-              <div className="flex items-center gap-2 flex-1 sm:flex-initial">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => handleSave("saved")}
-                  disabled={isSaving}
-                  className="flex-1"
-                >
-                  <Bookmark className="w-4 h-4 mr-2" />
-                  Save
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowCalendarOptions(true)}
-                  className="flex-1"
-                >
-                  <Calendar className="w-4 h-4" />
-                </Button>
-              </div>
-            )}
-          </>
-        )}
-
-        {!showSaveButton && (
-          <div className="flex items-center gap-2 flex-1 sm:flex-initial">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowCalendarOptions(true)}
-              className="flex-1"
-            >
-              <Calendar className="w-4 h-4 mr-1" />
-              Add to Calendar
-            </Button>
-          </div>
-        )}
-      </CardFooter>
-
-      {/* Calendar Dropdown */}
       {showCalendarOptions && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setShowCalendarOptions(false)}>
-          <div className="bg-white dark:bg-gray-800 rounded-xl p-6 w-full max-w-sm shadow-xl" onClick={e => e.stopPropagation()}>
-            <h4 className="font-semibold mb-4">Add to Calendar</h4>
-            <div className="space-y-3">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+          onClick={() => setShowCalendarOptions(false)}
+        >
+          <div
+            className="w-full max-w-sm border border-rule bg-surface p-6"
+            onClick={(event) => event.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="calendar-dialog-title"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h4 id="calendar-dialog-title" className="font-serif text-xl text-ink">
+                  Add to calendar
+                </h4>
+                <p className="mt-1 text-[12px] text-muted">{opportunity.title}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCalendarOptions(false)}
+                className="p-1 text-muted transition-colors hover:text-ink"
+                aria-label="Close calendar options"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-5 divide-y divide-rule border-y border-rule">
               <a
                 href={`/api/opportunities/${opportunity.id}/calendar.ics`}
-                className="flex items-center gap-3 p-3 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                className="flex items-center justify-between gap-4 py-3 text-[13px] text-ink transition-colors hover:text-moss"
               >
-                <Calendar className="w-5 h-5 text-blue-600" />
-                <div>
-                  <p className="font-medium">Download .ics file</p>
-                  <p className="text-sm text-gray-500">Works with Apple Calendar, Outlook, etc.</p>
-                </div>
+                <span>
+                  Download .ics file
+                  <span className="mt-0.5 block text-[11px] text-muted">
+                    Apple Calendar, Outlook, and others
+                  </span>
+                </span>
+                <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
               </a>
               <a
                 href={googleCalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-3 p-3 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                className="flex items-center justify-between gap-4 py-3 text-[13px] text-ink transition-colors hover:text-moss"
               >
-                <div className="w-5 h-5 flex items-center justify-center bg-[#4285F4] rounded">
-                  <svg className="w-3 h-3 text-white" viewBox="0 0 24 24">
-                    <path fill="currentColor" d="M12 0c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm-1.25 17.29c-.84 0-1.58-.31-2.12-.94l-5.3-4.42c-1.07-.89-1.07-2.36 0-3.25 1.06-.89 2.78-.89 3.85 0l3.57 2.98 4.89-4.21c1.07-.89 2.79-.89 3.85 0 1.07.89 1.07 2.36 0 3.25l-5.3 4.42c-.54.63-1.28.94-2.12.94z"/>
-                  </svg>
-                </div>
-                <div>
-                  <p className="font-medium">Google Calendar</p>
-                  <p className="text-sm text-gray-500">Add directly to Google Calendar</p>
-                </div>
+                <span>
+                  Google Calendar
+                  <span className="mt-0.5 block text-[11px] text-muted">
+                    Opens a prefilled event
+                  </span>
+                </span>
+                <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
               </a>
             </div>
-            <Button variant="secondary" className="w-full mt-4" onClick={() => setShowCalendarOptions(false)}>
+
+            <button
+              type="button"
+              onClick={() => setShowCalendarOptions(false)}
+              className="mt-5 w-full border border-rule-strong px-4 py-2 text-[13px] font-medium text-ink transition-colors hover:bg-surface-2"
+            >
               Close
-            </Button>
+            </button>
           </div>
         </div>
       )}
-    </Card>
+    </article>
   );
 }

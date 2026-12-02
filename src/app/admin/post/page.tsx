@@ -5,11 +5,9 @@ import { Navbar } from "@/components/common/Navbar";
 import { Footer } from "@/components/common/Footer";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { Select, SelectOption } from "@/components/ui/Select";
+import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
-import { getServerUser } from "@/lib/auth-server";
-import { Plus, Loader2, CheckCircle } from "lucide-react";
+import { CheckCircle, AlertCircle, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const OPPORTUNITY_TYPES = [
@@ -39,34 +37,35 @@ const DOMAIN_TAGS = [
 const MODES = ["online", "offline", "hybrid"];
 const COSTS = ["free", "paid"];
 
+const EMPTY_FORM = {
+  title: "",
+  description: "",
+  type: "Hackathon",
+  tags: [] as string[],
+  organizer: "",
+  mode: "online",
+  location: "",
+  eligibility: "",
+  cost: "free",
+  prizeOrStipend: "",
+  deadline: "",
+  startDate: "",
+  endDate: "",
+  url: "",
+};
+
 export default function AdminPostPage() {
   const [user, setUser] = useState<{ id: string; name: string; email: string; role: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
 
-  const [formData, setFormData] = useState({
-    title: "",
-    description: "",
-    type: "Hackathon",
-    tags: [] as string[],
-    organizer: "",
-    mode: "online",
-    location: "",
-    eligibility: "",
-    cost: "free",
-    prizeOrStipend: "",
-    deadline: "",
-    startDate: "",
-    endDate: "",
-    url: "",
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
 
-  // Fetch user
   useEffect(() => {
     fetch("/api/auth/me")
-      .then(res => res.json())
-      .then(data => {
+      .then((res) => res.json())
+      .then((data) => {
         if (data.user?.role !== "ADMIN") {
           window.location.href = "/";
         } else {
@@ -75,16 +74,14 @@ export default function AdminPostPage() {
       });
   }, []);
 
-  const handleChange = (field: string, value: any) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+  const handleChange = (field: string, value: string) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
   const handleCheckboxChange = (tag: string, checked: boolean) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      tags: checked
-        ? [...prev.tags, tag]
-        : prev.tags.filter(t => t !== tag),
+      tags: checked ? [...prev.tags, tag] : prev.tags.filter((t) => t !== tag),
     }));
   };
 
@@ -104,23 +101,8 @@ export default function AdminPostPage() {
 
       if (response.ok) {
         setSuccess(true);
-        setFormData({
-          title: "",
-          description: "",
-          type: "Hackathon",
-          tags: [],
-          organizer: "",
-          mode: "online",
-          location: "",
-          eligibility: "",
-          cost: "free",
-          prizeOrStipend: "",
-          deadline: "",
-          startDate: "",
-          endDate: "",
-          url: "",
-        });
-        setTimeout(() => setSuccess(false), 3000);
+        setFormData(EMPTY_FORM);
+        setTimeout(() => setSuccess(false), 4000);
       } else {
         setError(data.error || "Failed to create opportunity");
       }
@@ -134,187 +116,211 @@ export default function AdminPostPage() {
   if (!user || user.role !== "ADMIN") return null;
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-gray-900">
+    <div className="flex min-h-screen flex-col">
       <Navbar user={user} />
       <main className="flex-1">
-        <div className="container-main py-8 max-w-3xl">
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
-              <Plus className="w-8 h-8 text-primary-600" />
-              Post New Opportunity
-            </h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-1">
-              Manually add an opportunity that will be immediately visible to all students.
+        <div className="container-main max-w-4xl py-10 lg:py-14">
+          <header className="border-b border-rule pb-8">
+            <p className="eyebrow">Staff · Manual listing</p>
+            <h1 className="display mt-2 text-4xl text-ink sm:text-5xl">Post a listing</h1>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
+              Use this form for listings that arrive by email or from a campus office. Manual
+              listings are published immediately; scraped listings still go through the review
+              queue.
             </p>
-          </div>
+          </header>
 
           {success && (
-            <div className="mb-6 p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg flex items-center gap-3">
-              <CheckCircle className="w-6 h-6 text-green-600" />
+            <div className="mt-6 flex items-start gap-3 border-l-2 border-moss bg-moss-soft px-4 py-3" role="status">
+              <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-moss" aria-hidden="true" />
               <div>
-                <p className="font-medium text-green-800 dark:text-green-200">Opportunity posted successfully!</p>
-                <p className="text-sm text-green-700 dark:text-green-300">It's now live and visible to all students.</p>
+                <p className="text-[13px] font-medium text-ink">Listing published.</p>
+                <p className="text-[12px] text-ink-soft">
+                  It is now in the public register and can be saved by students.
+                </p>
               </div>
             </div>
           )}
 
           {error && (
-            <div className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300">
-              {error}
+            <div className="mt-6 flex items-start gap-3 border-l-2 border-rust bg-rust-soft px-4 py-3" role="alert">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rust" aria-hidden="true" />
+              <p className="text-[13px] text-rust">{error}</p>
             </div>
           )}
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Opportunity Details</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmit} className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Input
-                    label="Title *"
-                    placeholder="e.g., Global AI Hackathon 2026"
-                    value={formData.title}
-                    onChange={e => handleChange("title", e.target.value)}
-                    required
-                  />
-                  <Select
-                    label="Type *"
-                    options={OPPORTUNITY_TYPES.map(t => ({ value: t, label: t }))}
-                    value={formData.type}
-                    onChange={e => handleChange("type", e.target.value)}
-                    required
-                  />
-                </div>
+          <form onSubmit={handleSubmit} className="mt-8 border border-rule bg-surface">
+            <section className="p-5 sm:p-7">
+              <h2 className="font-serif text-xl text-ink">The listing</h2>
+              <p className="mt-1 text-[12px] text-muted">
+                Write it the way a student would see it in the register.
+              </p>
 
+              <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+                <Input
+                  label="Title *"
+                  placeholder="e.g., Global AI Hackathon 2026"
+                  value={formData.title}
+                  onChange={(e) => handleChange("title", e.target.value)}
+                  required
+                />
+                <Select
+                  label="Type *"
+                  options={OPPORTUNITY_TYPES.map((t) => ({ value: t, label: t }))}
+                  value={formData.type}
+                  onChange={(e) => handleChange("type", e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="mt-4">
                 <Textarea
                   label="Description *"
-                  placeholder="Describe the opportunity, what participants will do, prizes, schedule, etc."
+                  placeholder="What participants will do, the schedule, prizes, and anything else a student needs to decide."
                   value={formData.description}
-                  onChange={e => handleChange("description", e.target.value)}
+                  onChange={(e) => handleChange("description", e.target.value)}
                   required
                   rows={6}
                 />
+              </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">
-                    Domain Tags *
-                  </label>
-                  <p className="text-xs text-gray-500 mb-3">Select all that apply</p>
-                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
-                    {DOMAIN_TAGS.map(tag => (
-                      <label
-                        key={tag}
-                        className={cn(
-                          "flex items-center gap-2 p-2 rounded-lg border cursor-pointer transition-all",
-                          formData.tags.includes(tag)
-                            ? "border-primary-500 bg-primary-50 dark:bg-primary-900/20"
-                            : "border-gray-200 dark:border-gray-700 hover:border-primary-300"
-                        )}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={formData.tags.includes(tag)}
-                          onChange={e => handleCheckboxChange(tag, e.target.checked)}
-                          className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
-                        />
-                        <span className="text-sm font-medium">{tag}</span>
-                      </label>
-                    ))}
-                  </div>
-                  {formData.tags.length === 0 && (
-                    <p className="text-sm text-red-600 mt-1">Please select at least one tag</p>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Input
-                    label="Organizer *"
-                    placeholder="e.g., Google, MIT Tech Club, Company Name"
-                    value={formData.organizer}
-                    onChange={e => handleChange("organizer", e.target.value)}
-                    required
-                  />
-                  <Select
-                    label="Mode *"
-                    options={MODES.map(m => ({ value: m, label: m.charAt(0).toUpperCase() + m.slice(1) }))}
-                    value={formData.mode}
-                    onChange={e => handleChange("mode", e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Input
-                    label="Location"
-                    placeholder="e.g., Bengaluru, Remote, San Francisco, CA"
-                    value={formData.location}
-                    onChange={e => handleChange("location", e.target.value)}
-                  />
-                  <Select
-                    label="Cost"
-                    options={COSTS.map(c => ({ value: c, label: c.charAt(0).toUpperCase() + c.slice(1) }))}
-                    value={formData.cost}
-                    onChange={e => handleChange("cost", e.target.value)}
-                  />
-                </div>
-
-                <Input
-                  label="Eligibility"
-                  placeholder="e.g., 3rd & 4th year CS students, All university students, Open to all"
-                  value={formData.eligibility}
-                  onChange={e => handleChange("eligibility", e.target.value)}
-                />
-
-                <Input
-                  label="Prize / Stipend"
-                  placeholder="e.g., $10,000, ₹50,000/month, Travel grant, Certificate"
-                  value={formData.prizeOrStipend}
-                  onChange={e => handleChange("prizeOrStipend", e.target.value)}
-                />
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <Input
-                    label="Registration Deadline *"
-                    type="date"
-                    value={formData.deadline}
-                    onChange={e => handleChange("deadline", e.target.value)}
-                    required
-                  />
-                  <Input
-                    label="Event Start Date"
-                    type="date"
-                    value={formData.startDate}
-                    onChange={e => handleChange("startDate", e.target.value)}
-                  />
-                  <Input
-                    label="Event End Date"
-                    type="date"
-                    value={formData.endDate}
-                    onChange={e => handleChange("endDate", e.target.value)}
-                  />
-                </div>
-
+              <div className="mt-4">
                 <Input
                   label="Official URL *"
                   type="url"
                   placeholder="https://example.com/opportunity"
                   value={formData.url}
-                  onChange={e => handleChange("url", e.target.value)}
+                  onChange={(e) => handleChange("url", e.target.value)}
                   required
                 />
+              </div>
+            </section>
 
-                <div className="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
-                  <Button type="button" variant="secondary" onClick={() => window.history.back()}>
-                    Cancel
-                  </Button>
-                  <Button type="submit" disabled={loading} className="gap-2">
-                    {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Post Opportunity"}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
+            <section className="border-t border-rule p-5 sm:p-7">
+              <h2 className="font-serif text-xl text-ink">Classification</h2>
+              <p className="mt-1 text-[12px] text-muted">
+                Domains feed the For You ranking. Select every one that applies.
+              </p>
+
+              <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-3">
+                {DOMAIN_TAGS.map((tag) => (
+                  <label
+                    key={tag}
+                    className={cn(
+                      "flex cursor-pointer items-center gap-2 border px-2.5 py-2 text-[13px] transition-colors",
+                      formData.tags.includes(tag)
+                        ? "border-moss bg-moss-soft text-ink"
+                        : "border-rule bg-paper text-ink-soft hover:border-rule-strong"
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={formData.tags.includes(tag)}
+                      onChange={(e) => handleCheckboxChange(tag, e.target.checked)}
+                      className="h-3.5 w-3.5 accent-[#2f5541] dark:accent-[#8fbfa3]"
+                    />
+                    <span className="font-medium">{tag}</span>
+                  </label>
+                ))}
+              </div>
+              {formData.tags.length === 0 && (
+                <p className="mt-2 text-[12px] text-rust">Select at least one domain.</p>
+              )}
+            </section>
+
+            <section className="border-t border-rule p-5 sm:p-7">
+              <h2 className="font-serif text-xl text-ink">Logistics</h2>
+              <p className="mt-1 text-[12px] text-muted">
+                Where it happens, who it is for, and what it pays.
+              </p>
+
+              <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+                <Input
+                  label="Organiser *"
+                  placeholder="e.g., Google, MIT Tech Club, Company Name"
+                  value={formData.organizer}
+                  onChange={(e) => handleChange("organizer", e.target.value)}
+                  required
+                />
+                <Select
+                  label="Mode *"
+                  options={MODES.map((m) => ({
+                    value: m,
+                    label: m === "offline" ? "On campus" : m.charAt(0).toUpperCase() + m.slice(1),
+                  }))}
+                  value={formData.mode}
+                  onChange={(e) => handleChange("mode", e.target.value)}
+                  required
+                />
+                <Input
+                  label="Location"
+                  placeholder="e.g., Bengaluru, Remote, San Francisco, CA"
+                  value={formData.location}
+                  onChange={(e) => handleChange("location", e.target.value)}
+                />
+                <Select
+                  label="Cost"
+                  options={COSTS.map((c) => ({
+                    value: c,
+                    label: c.charAt(0).toUpperCase() + c.slice(1),
+                  }))}
+                  value={formData.cost}
+                  onChange={(e) => handleChange("cost", e.target.value)}
+                />
+                <Input
+                  label="Eligibility"
+                  placeholder="e.g., 3rd & 4th year CS students, all university students"
+                  value={formData.eligibility}
+                  onChange={(e) => handleChange("eligibility", e.target.value)}
+                />
+                <Input
+                  label="Prize / stipend"
+                  placeholder="e.g., $10,000, ₹50,000/month, travel grant"
+                  value={formData.prizeOrStipend}
+                  onChange={(e) => handleChange("prizeOrStipend", e.target.value)}
+                />
+              </div>
+            </section>
+
+            <section className="border-t border-rule p-5 sm:p-7">
+              <h2 className="font-serif text-xl text-ink">Dates</h2>
+              <p className="mt-1 text-[12px] text-muted">
+                The registration deadline is required. Event dates are optional.
+              </p>
+
+              <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+                <Input
+                  label="Registration deadline *"
+                  type="date"
+                  value={formData.deadline}
+                  onChange={(e) => handleChange("deadline", e.target.value)}
+                  required
+                />
+                <Input
+                  label="Event start"
+                  type="date"
+                  value={formData.startDate}
+                  onChange={(e) => handleChange("startDate", e.target.value)}
+                />
+                <Input
+                  label="Event end"
+                  type="date"
+                  value={formData.endDate}
+                  onChange={(e) => handleChange("endDate", e.target.value)}
+                />
+              </div>
+            </section>
+
+            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-rule px-5 py-4 sm:px-7">
+              <Button type="button" variant="secondary" onClick={() => window.history.back()}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={loading} className="gap-2">
+                {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                {loading ? "Publishing…" : "Publish listing"}
+              </Button>
+            </div>
+          </form>
         </div>
       </main>
       <Footer />

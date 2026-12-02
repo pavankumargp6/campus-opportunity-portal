@@ -5,8 +5,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select, SelectOption } from "@/components/ui/Select";
-import { Checkbox } from "@/components/ui/Checkbox";
-import { X, Filter, SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal, X } from "lucide-react";
 
 const OPPORTUNITY_TYPES = [
   "Hackathon",
@@ -34,6 +33,9 @@ const DOMAIN_TAGS = [
 
 const MODES = ["online", "offline", "hybrid"];
 
+const CHECKBOX_CLASS =
+  "h-3.5 w-3.5 rounded-[1px] border-rule accent-[#2f5541] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-moss dark:accent-[#8fbfa3]";
+
 export interface FilterState {
   search: string;
   type: string;
@@ -60,272 +62,285 @@ export function FilterSidebar({
 }) {
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
     types: true,
-    tags: true,
+    tags: false,
     modes: true,
-    other: true,
+    other: false,
   });
 
   const toggleSection = (section: string) => {
-    setExpandedSections(prev => ({ ...prev, [section]: !prev[section] }));
+    setExpandedSections((prev) => ({ ...prev, [section]: !prev[section] }));
   };
 
   const handleTagChange = (tag: string, checked: boolean) => {
-    const newTags = checked
-      ? [...filters.tags, tag]
-      : filters.tags.filter(t => t !== tag);
+    const newTags = checked ? [...filters.tags, tag] : filters.tags.filter((t) => t !== tag);
     onFiltersChange({ tags: newTags });
   };
 
-  const typeOptions: SelectOption[] = [
-    { value: "", label: "All Types" },
-    ...OPPORTUNITY_TYPES.map(t => ({ value: t, label: t })),
-  ];
-
-  const modeOptions: SelectOption[] = [
-    { value: "", label: "All Modes" },
-    ...MODES.map(m => ({ value: m, label: m.charAt(0).toUpperCase() + m.slice(1) })),
-  ];
-
   const costOptions: SelectOption[] = [
-    { value: "", label: "Any Cost" },
+    { value: "", label: "Any cost" },
     { value: "free", label: "Free" },
     { value: "paid", label: "Paid" },
   ];
 
   const sortOptions: SelectOption[] = [
     { value: "relevance", label: "Relevance" },
-    { value: "deadline", label: "Deadline (Soonest)" },
-    { value: "newest", label: "Newest First" },
-    { value: "prize", label: "Prize/Stipend" },
+    { value: "deadline", label: "Deadline (soonest)" },
+    { value: "newest", label: "Newest first" },
   ];
 
-  const hasActiveFilters = filters.type || filters.tags.length > 0 || filters.mode ||
-    filters.location || filters.cost || filters.closingSoon || filters.search;
+  const activeCount = [
+    filters.type ? 1 : 0,
+    filters.tags.length,
+    filters.mode ? 1 : 0,
+    filters.location ? 1 : 0,
+    filters.cost ? 1 : 0,
+    filters.closingSoon ? 1 : 0,
+  ].reduce((a, b) => a + b, 0);
+
+  const hasActiveFilters = Boolean(
+    filters.type ||
+      filters.tags.length ||
+      filters.mode ||
+      filters.location ||
+      filters.cost ||
+      filters.closingSoon ||
+      filters.search
+  );
 
   return (
     <>
-      {/* Mobile Toggle Button */}
-      <Button
-        variant="secondary"
-        className="lg:hidden w-full justify-between"
+      <button
+        type="button"
+        className="flex items-center justify-between border border-rule bg-surface px-4 py-2.5 text-[13px] font-medium text-ink lg:hidden"
         onClick={onToggle}
+        aria-expanded={isOpen}
       >
         <span className="flex items-center gap-2">
-          <SlidersHorizontal className="w-4 h-4" />
+          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
           Filters
-          {hasActiveFilters && (
-            <span className="bg-primary-600 text-white text-xs px-2 py-0.5 rounded-full">
-              {[
-                filters.type ? 1 : 0,
-                filters.tags.length,
-                filters.mode ? 1 : 0,
-                filters.location ? 1 : 0,
-                filters.cost ? 1 : 0,
-                filters.closingSoon ? 1 : 0,
-              ].reduce((a, b) => a + b, 0)}
+          {activeCount > 0 && (
+            <span className="border border-rule bg-surface-2 px-1.5 text-[10px] text-ink-soft">
+              {activeCount}
             </span>
           )}
         </span>
-        <Filter className="w-4 h-4" />
-      </Button>
+        <span className="text-[11px] text-muted">Refine</span>
+      </button>
 
-      {/* Sidebar */}
       <aside
         className={cn(
-          "fixed lg:static inset-y-0 left-0 z-50 w-80 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700 transform transition-transform duration-300 overflow-y-auto",
+          "fixed inset-y-0 left-0 z-50 w-[290px] overflow-y-auto border-r border-rule bg-paper px-5 pb-24 pt-5 transition-transform duration-200",
+          "lg:static lg:z-auto lg:w-auto lg:translate-x-0 lg:overflow-visible lg:border-r-0 lg:bg-transparent lg:p-0",
           isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         )}
+        aria-label="Filter opportunities"
       >
-        <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Filters</h2>
-          {hasActiveFilters && (
-            <Button variant="ghost" size="sm" onClick={onClear}>
-              <X className="w-4 h-4 mr-1" />
-              Clear All
-            </Button>
-          )}
-        </div>
-
-        <div className="p-4 space-y-6">
-          {/* Search */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">
-              Search
-            </label>
-            <Input
-              placeholder="Search opportunities..."
-              value={filters.search}
-              onChange={e => onFiltersChange({ search: e.target.value })}
-              className="mb-2"
-            />
-          </div>
-
-          {/* Types */}
-          <div>
+        <div className="flex items-center justify-between border-b border-rule pb-3">
+          <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink">Filters</h2>
+          <div className="flex items-center gap-3">
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={onClear}
+                className="text-[11px] text-muted underline decoration-rule-strong underline-offset-4 transition-colors hover:text-rust"
+              >
+                Clear all
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => toggleSection("types")}
-              className="flex items-center justify-between w-full text-left font-medium text-gray-900 dark:text-white"
+              onClick={onToggle}
+              className="p-1 text-muted transition-colors hover:text-ink lg:hidden"
+              aria-label="Close filters"
             >
-              <span>Type</span>
-              <span className={cn("transition-transform", expandedSections.types ? "rotate-180" : "")}>▼</span>
+              <X className="h-4 w-4" />
             </button>
-            {expandedSections.types && (
-              <div className="mt-2 space-y-2">
-                {OPPORTUNITY_TYPES.map(type => (
-                  <label key={type} className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="type"
-                      value={type}
-                      checked={filters.type === type}
-                      onChange={e => onFiltersChange({ type: e.target.value })}
-                      className="w-4 h-4 text-primary-600 border-gray-300 focus:ring-primary-500"
-                    />
-                    <span className="text-sm text-gray-700 dark:text-gray-200">{type}</span>
-                  </label>
-                ))}
-                <label className="flex items-center gap-2 cursor-pointer">
+          </div>
+        </div>
+
+        <div className="pt-5">
+          <Input
+            id="filter-search"
+            label="Search"
+            placeholder="Title, organiser, keyword"
+            value={filters.search}
+            onChange={(e) => onFiltersChange({ search: e.target.value })}
+          />
+        </div>
+
+        <section>
+          <button
+            type="button"
+            onClick={() => toggleSection("types")}
+            aria-expanded={expandedSections.types}
+            className="flex w-full items-center justify-between border-t border-rule py-3.5 text-left text-[11px] font-semibold uppercase tracking-[0.14em] text-ink"
+          >
+            <span>Type</span>
+            <span aria-hidden="true" className="text-muted">{expandedSections.types ? "−" : "+"}</span>
+          </button>
+          {expandedSections.types && (
+            <div className="pb-4">
+              <label className="flex cursor-pointer items-center gap-2 py-1 text-[13px] text-ink-soft hover:text-ink">
+                <input
+                  type="radio"
+                  name="type"
+                  value=""
+                  checked={!filters.type}
+                  onChange={() => onFiltersChange({ type: "" })}
+                  className={CHECKBOX_CLASS}
+                />
+                All types
+              </label>
+              {OPPORTUNITY_TYPES.map((type) => (
+                <label
+                  key={type}
+                  className="flex cursor-pointer items-center gap-2 py-1 text-[13px] text-ink-soft hover:text-ink"
+                >
                   <input
                     type="radio"
                     name="type"
-                    value=""
-                    checked={!filters.type}
-                    onChange={e => onFiltersChange({ type: "" })}
-                    className="w-4 h-4 text-primary-600 border-gray-300 focus:ring-primary-500"
+                    value={type}
+                    checked={filters.type === type}
+                    onChange={(e) => onFiltersChange({ type: e.target.value })}
+                    className={CHECKBOX_CLASS}
                   />
-                  <span className="text-sm text-gray-700 dark:text-gray-200">All Types</span>
+                  {type}
                 </label>
-              </div>
-            )}
-          </div>
+              ))}
+            </div>
+          )}
+        </section>
 
-          {/* Domain Tags */}
-          <div>
-            <button
-              type="button"
-              onClick={() => toggleSection("tags")}
-              className="flex items-center justify-between w-full text-left font-medium text-gray-900 dark:text-white"
-            >
-              <span>Domain Tags</span>
-              <span className={cn("transition-transform", expandedSections.tags ? "rotate-180" : "")}>▼</span>
-            </button>
-            {expandedSections.tags && (
-              <div className="mt-2 space-y-1.5 max-h-60 overflow-y-auto">
-                {DOMAIN_TAGS.map(tag => (
-                  <label key={tag} className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={filters.tags.includes(tag)}
-                      onChange={e => handleTagChange(tag, e.target.checked)}
-                      className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
-                    />
-                    <span className="text-sm text-gray-700 dark:text-gray-200">{tag}</span>
-                  </label>
-                ))}
-              </div>
-            )}
-          </div>
+        <section>
+          <button
+            type="button"
+            onClick={() => toggleSection("tags")}
+            aria-expanded={expandedSections.tags}
+            className="flex w-full items-center justify-between border-t border-rule py-3.5 text-left text-[11px] font-semibold uppercase tracking-[0.14em] text-ink"
+          >
+            <span>Domain</span>
+            <span aria-hidden="true" className="text-muted">{expandedSections.tags ? "−" : "+"}</span>
+          </button>
+          {expandedSections.tags && (
+            <div className="max-h-64 overflow-y-auto pb-4">
+              {DOMAIN_TAGS.map((tag) => (
+                <label
+                  key={tag}
+                  className="flex cursor-pointer items-center gap-2 py-1 text-[13px] text-ink-soft hover:text-ink"
+                >
+                  <input
+                    type="checkbox"
+                    checked={filters.tags.includes(tag)}
+                    onChange={(e) => handleTagChange(tag, e.target.checked)}
+                    className={CHECKBOX_CLASS}
+                  />
+                  {tag}
+                </label>
+              ))}
+            </div>
+          )}
+        </section>
 
-          {/* Mode */}
-          <div>
-            <button
-              type="button"
-              onClick={() => toggleSection("modes")}
-              className="flex items-center justify-between w-full text-left font-medium text-gray-900 dark:text-white"
-            >
-              <span>Mode</span>
-              <span className={cn("transition-transform", expandedSections.modes ? "rotate-180" : "")}>▼</span>
-            </button>
-            {expandedSections.modes && (
-              <div className="mt-2 space-y-2">
-                {MODES.map(mode => (
-                  <label key={mode} className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="mode"
-                      value={mode}
-                      checked={filters.mode === mode}
-                      onChange={e => onFiltersChange({ mode: e.target.value })}
-                      className="w-4 h-4 text-primary-600 border-gray-300 focus:ring-primary-500"
-                    />
-                    <span className="text-sm text-gray-700 dark:text-gray-200 capitalize">{mode}</span>
-                  </label>
-                ))}
-                <label className="flex items-center gap-2 cursor-pointer">
+        <section>
+          <button
+            type="button"
+            onClick={() => toggleSection("modes")}
+            aria-expanded={expandedSections.modes}
+            className="flex w-full items-center justify-between border-t border-rule py-3.5 text-left text-[11px] font-semibold uppercase tracking-[0.14em] text-ink"
+          >
+            <span>Mode</span>
+            <span aria-hidden="true" className="text-muted">{expandedSections.modes ? "−" : "+"}</span>
+          </button>
+          {expandedSections.modes && (
+            <div className="pb-4">
+              <label className="flex cursor-pointer items-center gap-2 py-1 text-[13px] text-ink-soft hover:text-ink">
+                <input
+                  type="radio"
+                  name="mode"
+                  value=""
+                  checked={!filters.mode}
+                  onChange={() => onFiltersChange({ mode: "" })}
+                  className={CHECKBOX_CLASS}
+                />
+                Any mode
+              </label>
+              {MODES.map((mode) => (
+                <label
+                  key={mode}
+                  className="flex cursor-pointer items-center gap-2 py-1 text-[13px] capitalize text-ink-soft hover:text-ink"
+                >
                   <input
                     type="radio"
                     name="mode"
-                    value=""
-                    checked={!filters.mode}
-                    onChange={e => onFiltersChange({ mode: "" })}
-                    className="w-4 h-4 text-primary-600 border-gray-300 focus:ring-primary-500"
+                    value={mode}
+                    checked={filters.mode === mode}
+                    onChange={(e) => onFiltersChange({ mode: e.target.value })}
+                    className={CHECKBOX_CLASS}
                   />
-                  <span className="text-sm text-gray-700 dark:text-gray-200">All Modes</span>
+                  {mode === "offline" ? "On campus" : mode}
                 </label>
-              </div>
-            )}
-          </div>
+              ))}
+            </div>
+          )}
+        </section>
 
-          {/* Other Filters */}
-          <div>
-            <button
-              type="button"
-              onClick={() => toggleSection("other")}
-              className="flex items-center justify-between w-full text-left font-medium text-gray-900 dark:text-white"
-            >
-              <span>More Filters</span>
-              <span className={cn("transition-transform", expandedSections.other ? "rotate-180" : "")}>▼</span>
-            </button>
-            {expandedSections.other && (
-              <div className="mt-4 space-y-4">
-                <Input
-                  label="Location"
-                  placeholder="e.g., Bengaluru, Remote, USA"
-                  value={filters.location}
-                  onChange={e => onFiltersChange({ location: e.target.value })}
+        <section>
+          <button
+            type="button"
+            onClick={() => toggleSection("other")}
+            aria-expanded={expandedSections.other}
+            className="flex w-full items-center justify-between border-t border-rule py-3.5 text-left text-[11px] font-semibold uppercase tracking-[0.14em] text-ink"
+          >
+            <span>More</span>
+            <span aria-hidden="true" className="text-muted">{expandedSections.other ? "−" : "+"}</span>
+          </button>
+          {expandedSections.other && (
+            <div className="space-y-4 pb-4">
+              <Input
+                id="filter-location"
+                label="Location"
+                placeholder="City, country, or remote"
+                value={filters.location}
+                onChange={(e) => onFiltersChange({ location: e.target.value })}
+              />
+              <Select
+                id="filter-cost"
+                label="Cost"
+                options={costOptions}
+                value={filters.cost}
+                onChange={(e) => onFiltersChange({ cost: e.target.value })}
+              />
+              <label className="flex cursor-pointer items-center gap-2 text-[13px] text-ink-soft">
+                <input
+                  type="checkbox"
+                  id="closingSoon"
+                  checked={filters.closingSoon}
+                  onChange={(e) => onFiltersChange({ closingSoon: e.target.checked })}
+                  className={CHECKBOX_CLASS}
                 />
-                <Select
-                  label="Cost"
-                  options={costOptions}
-                  value={filters.cost}
-                  onChange={e => onFiltersChange({ cost: e.target.value })}
-                />
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id="closingSoon"
-                    checked={filters.closingSoon}
-                    onChange={e => onFiltersChange({ closingSoon: e.target.checked })}
-                    className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
-                  />
-                  <label htmlFor="closingSoon" className="text-sm text-gray-700 dark:text-gray-200 cursor-pointer">
-                    Closing Soon (7 days)
-                  </label>
-                </div>
-                <Select
-                  label="Sort By"
-                  options={sortOptions}
-                  value={filters.sort}
-                  onChange={e => onFiltersChange({ sort: e.target.value })}
-                />
-              </div>
-            )}
-          </div>
-        </div>
+                Closing in the next 7 days
+              </label>
+              <Select
+                id="filter-sort"
+                label="Sort by"
+                options={sortOptions}
+                value={filters.sort}
+                onChange={(e) => onFiltersChange({ sort: e.target.value })}
+              />
+            </div>
+          )}
+        </section>
 
-        {/* Mobile Close Button */}
-        <div className="lg:hidden fixed bottom-0 left-0 right-0 p-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
+        <div className="sticky bottom-0 mt-6 border-t border-rule bg-paper py-3 lg:hidden">
           <Button variant="secondary" className="w-full" onClick={onToggle}>
-            Done
+            Show results
           </Button>
         </div>
       </aside>
 
-      {/* Mobile Overlay */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
           onClick={onToggle}
           aria-hidden="true"
         />

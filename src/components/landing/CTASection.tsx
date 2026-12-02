@@ -1,55 +1,44 @@
-"use client";
-
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
-import { ArrowRight, Sparkles, Shield, Clock } from "lucide-react";
 
 export function CTASection() {
   return (
-    <section className="py-20 bg-gradient-to-r from-primary-600 to-primary-700 dark:from-primary-700 dark:to-primary-800">
-      <div className="container-main">
-        <div className="max-w-3xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/20 text-white text-sm font-medium mb-6">
-            <Sparkles className="w-4 h-4" />
-            <span>Join 10,000+ students discovering opportunities daily</span>
+    <section>
+      <div className="container-main py-16 lg:py-20">
+        <div className="grid gap-8 border border-rule bg-surface p-7 min-[900px]:grid-cols-[1.25fr_0.75fr] min-[900px]:gap-12 lg:p-12">
+          <div>
+            <p className="eyebrow">For clubs and departments</p>
+            <h2 className="section-title mt-3 max-w-xl text-ink">
+              Posting something students should see?
+            </h2>
+            <p className="mt-4 max-w-xl text-sm leading-6 text-muted">
+              Send the listing to the Office of Student Affairs. Staff review every submission before
+              it appears in the register, so students can trust what they find here. Student accounts
+              can save, track, and export anything that is published.
+            </p>
+            <p className="mt-4 text-[12px] text-muted">
+              Corrections and takedown requests:{" "}
+              <a
+                href="mailto:opportunities@campus.edu"
+                className="text-ink-soft underline decoration-rule-strong underline-offset-4 hover:text-moss"
+              >
+                opportunities@campus.edu
+              </a>
+            </p>
           </div>
 
-          <h2 className="text-3xl sm:text-4xl font-bold text-white mb-6">
-            Ready to find your next big opportunity?
-          </h2>
-
-          <p className="text-lg text-primary-100 mb-10">
-            Create your free profile, select your interests, and get personalized recommendations
-            with automatic deadline reminders. Takes less than 2 minutes.
-          </p>
-
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link href="/register">
-              <Button size="lg" variant="secondary" className="bg-white text-primary-600 hover:bg-primary-50 w-full sm:w-auto gap-2">
-                Create Free Account
-                <ArrowRight className="w-5 h-5" />
-              </Button>
+          <div className="flex flex-col justify-center gap-3 border-t border-rule pt-6 min-[900px]:border-l min-[900px]:border-t-0 min-[900px]:pl-10 min-[900px]:pt-0">
+            <Link href="/login">
+              <Button className="w-full">Staff sign in</Button>
             </Link>
             <Link href="/browse">
-              <Button size="lg" variant="ghost" className="text-white border-white/30 hover:bg-white/10 w-full sm:w-auto">
-                Browse First
+              <Button variant="secondary" className="w-full">
+                Browse the register
               </Button>
             </Link>
-          </div>
-
-          <div className="mt-12 flex flex-wrap items-center justify-center gap-8 text-sm text-primary-100">
-            <span className="flex items-center gap-1.5">
-              <Shield className="w-4 h-4" />
-              No credit card required
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Clock className="w-4 h-4" />
-              Cancel anytime
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4" />
-              GDPR compliant
-            </span>
+            <p className="mt-1 text-[12px] leading-5 text-muted">
+              Students: set your interests once and the For You page will do the sorting.
+            </p>
           </div>
         </div>
       </div>

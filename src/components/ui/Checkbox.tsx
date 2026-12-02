@@ -18,13 +18,13 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
           type="checkbox"
           id={checkboxId}
           className={cn(
-            "w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500 focus:ring-2",
+            "h-4 w-4 rounded-[2px] border-rule accent-[#2f5541] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-moss dark:accent-[#8fbfa3]",
             className
           )}
           {...props}
         />
         {label && (
-          <label htmlFor={checkboxId} className="text-sm text-gray-700 dark:text-gray-200 cursor-pointer">
+          <label htmlFor={checkboxId} className="cursor-pointer text-sm text-ink-soft">
             {label}
           </label>
         )}

@@ -1,22 +1,29 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { Navbar } from "@/components/common/Navbar";
 import { Footer } from "@/components/common/Footer";
 import { OpportunityCard } from "@/components/opportunities/OpportunityCard";
 import { Button } from "@/components/ui/Button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/Tabs";
-import { Spinner } from "@/components/ui/Spinner";
 import { CalendarView } from "@/components/dashboard/CalendarView";
-import { getServerUser } from "@/lib/auth-server";
-import { LayoutDashboard, Bookmark, CheckCircle, Heart, XCircle, Calendar, Filter, Plus } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Plus } from "lucide-react";
 
 const STATUS_TABS = [
-  { id: "saved", label: "Saved", icon: Bookmark, color: "text-blue-600" },
-  { id: "applied", label: "Applied", icon: CheckCircle, color: "text-green-600" },
-  { id: "interested", label: "Interested", icon: Heart, color: "text-purple-600" },
-  { id: "dismissed", label: "Dismissed", icon: XCircle, color: "text-gray-600" },
+  { id: "saved", label: "Saved" },
+  { id: "applied", label: "Applied" },
+  { id: "interested", label: "Interested" },
+  { id: "dismissed", label: "Dismissed" },
 ];
+
+const EMPTY_COPY: Record<string, string> = {
+  saved: "Save a listing from the register and it will appear here with its deadline.",
+  applied: "Mark a listing as Applied once you have submitted your application.",
+  interested: "Mark a listing as Interested to keep an eye on it before you decide.",
+  dismissed: "Listings you dismiss are hidden from your recommendations.",
+};
 
 export default function DashboardPage() {
   const [user, setUser] = useState<{ id: string; name: string; email: string; role: string } | null>(null);
@@ -25,20 +32,18 @@ export default function DashboardPage() {
   const [activeTab, setActiveTab] = useState("saved");
   const [viewMode, setViewMode] = useState<"list" | "calendar">("list");
 
-  // Fetch user
   useEffect(() => {
     fetch("/api/auth/me")
-      .then(res => res.json())
-      .then(data => setUser(data.user))
+      .then((res) => res.json())
+      .then((data) => setUser(data.user))
       .catch(() => setUser(null));
   }, []);
 
-  // Fetch saved items
   useEffect(() => {
     if (!user) return;
     fetch("/api/saved")
-      .then(res => res.json())
-      .then(data => {
+      .then((res) => res.json())
+      .then((data) => {
         setSavedItems(data.grouped || {});
         setLoading(false);
       })
@@ -48,10 +53,10 @@ export default function DashboardPage() {
   const handleRemoveSaved = async (opportunityId: string) => {
     try {
       await fetch(`/api/saved?opportunityId=${opportunityId}`, { method: "DELETE" });
-      setSavedItems(prev => {
+      setSavedItems((prev) => {
         const next = { ...prev };
-        Object.keys(next).forEach(key => {
-          next[key] = next[key].filter(o => o.id !== opportunityId);
+        Object.keys(next).forEach((key) => {
+          next[key] = next[key].filter((o) => o.id !== opportunityId);
         });
         return next;
       });
@@ -67,14 +72,12 @@ export default function DashboardPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ opportunityId, status: newStatus }),
       });
-      setSavedItems(prev => {
+      setSavedItems((prev) => {
         const next = { ...prev };
-        // Remove from old status
-        Object.keys(next).forEach(key => {
-          next[key] = next[key].filter(o => o.id !== opportunityId);
+        Object.keys(next).forEach((key) => {
+          next[key] = next[key].filter((o) => o.id !== opportunityId);
         });
-        // Add to new status
-        const item = prev[activeTab]?.find(o => o.id === opportunityId);
+        const item = prev[activeTab]?.find((o) => o.id === opportunityId);
         if (item) {
           next[newStatus] = [...(next[newStatus] || []), { ...item, status: newStatus }];
         }
@@ -90,12 +93,20 @@ export default function DashboardPage() {
 
   if (!user) {
     return (
-      <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-gray-900">
+      <div className="flex min-h-screen flex-col">
         <Navbar user={null} />
-        <main className="flex-1 flex items-center justify-center">
-          <div className="text-center px-4">
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Sign in to access your dashboard</h1>
-            <a href="/login"><Button>Sign In</Button></a>
+        <main className="flex flex-1 items-center">
+          <div className="container-main py-16">
+            <div className="max-w-xl border-t border-rule pt-8">
+              <p className="eyebrow">Your file</p>
+              <h1 className="display mt-3 text-4xl text-ink">Sign in to open your dashboard.</h1>
+              <p className="mt-4 text-sm leading-6 text-muted">
+                Your saved listings, applications, and calendar are kept against your account.
+              </p>
+              <Link href="/login" className="mt-7 inline-block">
+                <Button>Sign in</Button>
+              </Link>
+            </div>
           </div>
         </main>
         <Footer />
@@ -104,91 +115,99 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-gray-900">
+    <div className="flex min-h-screen flex-col">
       <Navbar user={user} />
       <main className="flex-1">
-        <div className="container-main py-8">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
-                <LayoutDashboard className="w-8 h-8 text-primary-600" />
-                My Dashboard
-              </h1>
-              <p className="text-gray-600 dark:text-gray-400 mt-1">
-                {totalSaved} tracked opportunit{totalSaved === 1 ? "y" : "ies"}
-              </p>
+        <div className="container-main py-10 lg:py-14">
+          <header className="border-b border-rule pb-8">
+            <p className="eyebrow">Your file</p>
+            <div className="mt-2 flex flex-wrap items-end justify-between gap-5">
+              <div>
+                <h1 className="display text-4xl text-ink sm:text-5xl">Tracked opportunities</h1>
+                <p className="mt-3 text-sm text-muted">
+                  {totalSaved} {totalSaved === 1 ? "listing" : "listings"} on file
+                </p>
+              </div>
+              <div className="flex items-center border border-rule" role="group" aria-label="View">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("list")}
+                  aria-pressed={viewMode === "list"}
+                  className={cn(
+                    "px-3 py-1.5 text-[12px] font-medium transition-colors",
+                    viewMode === "list" ? "bg-surface-2 text-ink" : "text-muted hover:text-ink"
+                  )}
+                >
+                  List
+                </button>
+                <span className="h-4 w-px bg-rule" aria-hidden="true" />
+                <button
+                  type="button"
+                  onClick={() => setViewMode("calendar")}
+                  aria-pressed={viewMode === "calendar"}
+                  className={cn(
+                    "px-3 py-1.5 text-[12px] font-medium transition-colors",
+                    viewMode === "calendar" ? "bg-surface-2 text-ink" : "text-muted hover:text-ink"
+                  )}
+                >
+                  Calendar
+                </button>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <Button variant="secondary" onClick={() => setViewMode("calendar")} className={viewMode === "calendar" ? "bg-primary-600 text-white" : ""}>
-                <Calendar className="w-4 h-4 mr-2" /> Calendar
-              </Button>
-              <Button variant="secondary" onClick={() => setViewMode("list")} className={viewMode === "list" ? "bg-primary-600 text-white" : ""}>
-                <Filter className="w-4 h-4 mr-2" /> List
-              </Button>
-            </div>
-          </div>
+          </header>
 
-          {/* View Modes */}
-          {viewMode === "calendar" ? (
-            <CalendarView
-              items={Object.values(savedItems).flat()}
-              onStatusChange={handleStatusChange}
-              onRemove={handleRemoveSaved}
-            />
-          ) : (
-            <>
-              {/* Tabs */}
+          <div className="mt-8">
+            {viewMode === "calendar" ? (
+              <CalendarView
+                items={Object.values(savedItems).flat()}
+                onStatusChange={handleStatusChange}
+                onRemove={handleRemoveSaved}
+              />
+            ) : (
               <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                <TabsList className="grid w-full grid-cols-4 mb-6">
-                  {STATUS_TABS.map(tab => (
-                    <TabsTrigger
-                      key={tab.id}
-                      value={tab.id}
-                      className="flex items-center justify-center gap-2 data-[state=active]:bg-primary-600 data-[state=active]:text-white"
-                    >
-                      <tab.icon className={cn("w-4 h-4", tab.color)} />
-                      <span>{tab.label}</span>
-                      <span className="ml-2 px-2 py-0.5 text-xs rounded-full bg-white/20 dark:bg-gray-700">
+                <TabsList>
+                  {STATUS_TABS.map((tab) => (
+                    <TabsTrigger key={tab.id} value={tab.id}>
+                      {tab.label}
+                      <span className="text-[11px] text-muted">
                         {savedItems[tab.id]?.length || 0}
                       </span>
                     </TabsTrigger>
                   ))}
                 </TabsList>
 
-                {STATUS_TABS.map(tab => (
+                {STATUS_TABS.map((tab) => (
                   <TabsContent key={tab.id} value={tab.id}>
                     {loading ? (
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {[1, 2, 3].map(i => (
-                          <div key={i} className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 animate-pulse space-y-4">
-                            <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4" />
-                            <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-1/2" />
+                      <div className="grid gap-6 md:grid-cols-2">
+                        {[1, 2].map((i) => (
+                          <div key={i} className="border border-rule bg-surface p-6">
+                            <div className="h-3 w-24 animate-pulse bg-surface-2" />
+                            <div className="mt-4 h-6 w-4/5 animate-pulse bg-surface-2" />
+                            <div className="mt-6 h-20 animate-pulse bg-surface-2/60" />
                           </div>
                         ))}
                       </div>
                     ) : currentItems.length === 0 ? (
-                      <div className="text-center py-12">
-                        <tab.icon className={cn("w-12 h-12 mx-auto mb-4 opacity-30", tab.color)} />
-                        <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-1">No {tab.label.toLowerCase()} opportunities</h3>
-                        <p className="text-gray-600 dark:text-gray-400 mb-4">
-                          {tab.id === "saved"
-                            ? "Save opportunities from the browse page to track them here."
-                            : tab.id === "applied"
-                            ? "Mark opportunities as Applied when you submit your application."
-                            : tab.id === "interested"
-                            ? "Mark opportunities as Interested to get reminders and track them."
-                            : "Dismissed opportunities are hidden from your feed."}
+                      <div className="border-t border-rule py-12">
+                        <h3 className="font-serif text-2xl text-ink">
+                          No {tab.label.toLowerCase()} listings yet.
+                        </h3>
+                        <p className="mt-2 max-w-md text-sm leading-6 text-muted">
+                          {EMPTY_COPY[tab.id]}
                         </p>
                         {tab.id !== "dismissed" && (
-                          <a href="/browse">
-                            <Button className="mt-2"><Plus className="w-4 h-4 mr-2" /> Browse Opportunities</Button>
-                          </a>
+                          <Link href="/browse" className="mt-6 inline-block">
+                            <Button variant="secondary">
+                              <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
+                              Browse the register
+                            </Button>
+                          </Link>
                         )}
                       </div>
                     ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {currentItems.map(item => (
+                      <div className="grid gap-6 md:grid-cols-2">
+                        {currentItems.map((item) => (
                           <OpportunityCard
                             key={item.id}
                             opportunity={item.opportunity}
@@ -202,13 +221,11 @@ export default function DashboardPage() {
                   </TabsContent>
                 ))}
               </Tabs>
-            </>
-          )}
+            )}
+          </div>
         </div>
       </main>
       <Footer />
     </div>
   );
 }
-
-import { cn } from "@/lib/utils";
