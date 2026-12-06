@@ -1,8 +1,12 @@
+
 # Campus Opportunity Discovery Portal
+
 
 A comprehensive platform for students to discover, filter, track, and get reminded about hackathons, coding contests, internships, workshops, scholarships, and technical events.
 
+
 ## 🎯 Features
+
 
 ### For Students
 - **Personalized "For You" Feed** - AI-powered recommendations based on interests, skills, and academic profile
@@ -12,12 +16,14 @@ A comprehensive platform for students to discover, filter, track, and get remind
 - **Calendar Integration** - Download .ics files or add directly to Google Calendar
 - **Onboarding Flow** - Select interests, skill level, year, branch, preferences
 
+
 ### For Admins
 - **Review Queue** - Approve/edit/reject auto-ingested opportunities
 - **Source Management** - Enable/disable scrapers, manual trigger, status monitoring
 - **Manual Posting** - Create opportunities with full categorization
 - **CSV Bulk Upload** - Import opportunities from spreadsheets
 - **Analytics Dashboard** - Listings by type, views, saves, top tags, recent activity
+
 
 ### Opportunity Aggregation
 - **Codeforces API** - Live competitive programming contests
@@ -26,12 +32,15 @@ A comprehensive platform for students to discover, filter, track, and get remind
 - **Manual Submissions** - Campus clubs and admins can post directly
 - **Deduplication** - Smart deduplication by normalized title + organizer + deadline
 
+
 ### Automatic Categorization
 - **Rule-based Classifier** - Fast, deterministic, works offline
 - **LLM Fallback** - Optional OpenAI/Anthropic integration behind feature flag
 - **Strict Schema Validation** - Zod-validated output for type, tags, mode, eligibility, cost, prizes, dates
 
+
 ## 🏗 Architecture
+
 
 ```mermaid
 graph TD
@@ -47,14 +56,18 @@ graph TD
     D --> J[Reminder Cron]
 ```
 
+
 ## 🚀 Quick Start
+
 
 ### Prerequisites
 - Node.js 20+
 - npm or pnpm
 - (Optional) Docker & Docker Compose
 
+
 ### Local Development
+
 
 ```bash
 # Clone and install
